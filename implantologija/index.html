@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Имплант евиденција</title>
+<title>MIT Medical Group — Имплантологија</title>
 <meta name="claude:search" content="Клиничка апликација за евиденција на вградени дентални импланти: тим, пациент, дијагностика, 3D ротирачки модел на вилиците со FDI нумерација за обележување на позиции, листа на потрошен материјал со количини и забелешки. Податоците се чуваат во база, се генерира извештај и се испраќа по е-пошта со еден клик; има преглед на потрошувачка по вработен.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -47,7 +47,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none
   <div class="wrap">
     <div class="mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c-2.5 0-4 2-4 4.5 0 3 1.5 4.5 2 7 .5 2.5 1 6.5 2.6 6.5 1.7 0 1.6-4.5 3.2-4.5h2.4c1.6 0 1.5 4.5 3.2 4.5 1.6 0 2.1-4 2.6-6.5.5-2.5 2-4 2-7C21 5 19.5 3 17 3c-2 0-3 1-5 1S9 3 7 3z"/></svg></div>
     <div class="brandtxt"><b id="clinicName">MIT Medical Group</b><span id="clinicSub">Имплантологија · евиденција на интервенции и материјали</span></div>
-    <div class="dbs"><span class="dot" id="dbDot"></span><span id="dbTxt">Поврзување со базата…</span></div>
+    <div class="dbs"><span class="dot" id="dbDot"></span><span id="dbTxt">Поврзување со базата…</span><button class="btn ghost" id="authBtn" hidden style="color:#fff;border-color:rgba(255,255,255,.35);min-height:34px;padding:4px 12px">Најава</button></div>
     <nav class="tabs" role="tablist">
       <button role="tab" data-v="list" aria-selected="true">Пациенти</button>
       <button role="tab" data-v="form" aria-selected="false" id="tabForm">Нов запис</button>
@@ -328,7 +328,18 @@ details.cat[open] summary{margin-bottom:10px}
 </div>
 <datalist id="dlStaff"></datalist><datalist id="dlSys"></datalist>
 <div class="toast" id="toast" role="status"></div>
+<div class="ovl" id="loginOvl" role="dialog" aria-modal="true" aria-label="Најава за администратор">
+  <div class="modal" style="max-width:420px;margin-top:10vh">
+    <div class="mhead"><h3>Најава за администратор</h3><button class="btn ghost" id="loginClose" type="button" aria-label="Затвори">✕</button></div>
+    <form id="loginForm" style="padding:16px">
+      <div class="f"><label for="lgUser">Корисничко име</label><input id="lgUser" autocomplete="username" autocapitalize="none" required></div>
+      <div class="f"><label for="lgPass">Лозинка</label><input id="lgPass" type="password" autocomplete="current-password" required></div>
+      <button class="btn pri" type="submit" style="width:100%">Најави се</button>
+    </form>
+  </div>
+</div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -360,6 +371,9 @@ const MAT={};CATS.forEach(c=>c.items.forEach(([id,n,u])=>MAT[id]={n,u,cat:c.t}))
 let records=[], settings={clinic:'MIT Medical Group',sub:'Имплантологија · евиденција на интервенции и материјали',address:'',emails:'',brand:'#12355b',accent:'#0e9f9a',profs:'',specs:'',ccPatient:false};
 let cur=null, dirty=false, db=null, userNs=null, me=null, names={};
 let role='local'; const subs={}, perUser={}; // role: 'local' | 'admin' | 'doctor'
+/* Онлајн база (Supabase). Клучот е јавен (publishable); пристапот го чуваат правилата (RLS) во базата. */
+const SB_URL='', SB_KEY='sb_publishable_YIvS1QbdjYDMB-MQapBbRg_dB-NhQJu', ADMIN_DOMAIN='mit-implant.local';
+let sb=null, sbAdmin=false;
 const ROLES=['Професор','Специјализант','Доктор специјалист','Доктор','Анестезиолог','Асистент','Мед. сестра / техничар'];
 const teamOf=r=>r.team?.length?r.team:[{role:'Професор',name:r.profesor||''},{role:'Специјализант',name:r.specijalizant||''}];
 const teamNames=r=>teamOf(r).map(m=>m.name).filter(Boolean);
@@ -371,7 +385,7 @@ function applyTheme(){const r=document.documentElement.style;if(/^#[0-9a-f]{6}$/
 
 /* ---------- views ---------- */
 function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));if(v==='list')renderList();if(v==='stats')renderStats();if(v==='settings')fillSettings();if(v==='form'){if(!cur)openRecord(null);J&&J.resize()}window.scrollTo(0,0)}
-$$('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='form'){if(dirty&&cur&&!confirmLeave())return;openRecord(null)}show(b.dataset.v)});
+$$('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='form'){if(dirty&&cur&&!confirmLeave())return;openRecord(null)}show(b.dataset.v);if(sbAdmin&&(b.dataset.v==='list'||b.dataset.v==='stats'))loadSB()});
 $('#newBtn').onclick=()=>{if(dirty&&cur&&!confirmLeave())return;openRecord(null);show('form')};
 function confirmLeave(){toast('Имате незачувани промени — зачувајте пред нов запис.');return false}
 
@@ -455,6 +469,7 @@ async function renderHist(){const h=(cur.history||[]).slice(-12).reverse();if(!h
 function log(r,a){(r.history??=[]).push({t:Date.now(),by:me||'',a});if(r.history.length>80)r.history=r.history.slice(-80)}
 async function persist(r){
  r=clone(r);
+ if(sb){const row={id:r.id,data:r,updated_at:new Date().toISOString()};const{error}=await(role==='doctor'?sb.from('records').insert(row):sb.from('records').upsert(row));if(error)throw error;if(role!=='doctor'){const i=records.findIndex(x=>x.id===r.id);i>=0?records[i]=r:records.push(r)}return}
  if(db){await db.collection('entries/'+me+'/records').doc(r.id).set(r)}
  else{const i=records.findIndex(x=>x.id===r.id);i>=0?records[i]=r:records.push(r);try{localStorage.setItem('mitimpl',JSON.stringify(records))}catch{}}
 }
@@ -476,7 +491,7 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='s'&&
 [$('#repBtn1'),$('#repBtn2')].forEach(b=>b.onclick=()=>openReport(cur));
 [$('#mailBtn1'),$('#mailBtn2')].forEach(b=>b.onclick=async()=>{if(dirty&&!(await save()))return;sendMail(cur)});
 let delArm=0;$('#delBtn').onclick=async()=>{if(Date.now()-delArm>4000){delArm=Date.now();toast('Кликнете уште еднаш за потврда на бришење.');return}
- try{if(db)await db.collection('patients').doc(cur.id).delete();else{records=records.filter(r=>r.id!==cur.id);try{localStorage.setItem('mitimpl',JSON.stringify(records))}catch{}}toast('Записот е избришан.');cur=null;show('list')}catch(err){toast('Бришењето не успеа: '+(err?.message||''))}};
+ try{if(sb){const{error}=await sb.from('records').delete().eq('id',cur.id);if(error)throw error;records=records.filter(r=>r.id!==cur.id)}else if(db)await db.collection('patients').doc(cur.id).delete();else{records=records.filter(r=>r.id!==cur.id);try{localStorage.setItem('mitimpl',JSON.stringify(records))}catch{}}toast('Записот е избришан.');cur=null;show('list')}catch(err){toast('Бришењето не успеа: '+(err?.message||''))}};
 
 /* ---------- report ---------- */
 function reportHTML(r){
@@ -551,7 +566,7 @@ $('#mailStats').onclick=async()=>{const to=parseMails(settings.emails);if(!to.le
 
 /* ---------- settings ---------- */
 function fillSettings(){$$('[data-s]').forEach(el=>{const v=settings[el.dataset.s];if(el.type==='checkbox')el.checked=!!v;else el.value=v??''})}
-$('#saveSet').onclick=async()=>{$$('[data-s]').forEach(el=>settings[el.dataset.s]=el.type==='checkbox'?el.checked:el.value);applyTheme();fillLists();try{if(db)await db.doc('config/settings').set(clone(settings));else localStorage.setItem('mitimpl_set',JSON.stringify(settings));toast('Поставките се зачувани.')}catch(e){toast('Поставките не се зачувани: '+(e?.message||e?.code||''))}};
+$('#saveSet').onclick=async()=>{$$('[data-s]').forEach(el=>settings[el.dataset.s]=el.type==='checkbox'?el.checked:el.value);applyTheme();fillLists();try{if(sb){const{error}=await sb.from('settings').upsert({id:1,data:clone(settings)});if(error)throw error}else if(db)await db.doc('config/settings').set(clone(settings));else localStorage.setItem('mitimpl_set',JSON.stringify(settings));toast('Поставките се зачувани.')}catch(e){toast('Поставките не се зачувани: '+(e?.message||e?.code||''))}};
 $('#bkExport').onclick=()=>download('Rezerva implanti '+today()+'.json',JSON.stringify({v:1,exported:Date.now(),records},null,1));
 $('#bkImportBtn').onclick=()=>$('#bkImport').click();
 $('#bkImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text())}catch{toast('Фајлот не е валиден JSON.');return}if(!Array.isArray(d?.records)){toast('Фајлот нема записи за увоз.');return}let n=0;for(const r of d.records){if(!r?.id)continue;try{await persist(r);n++}catch{}}toast('Увезени записи: '+n+'.');renderList();fillLists()};
@@ -685,12 +700,44 @@ function setRole(r){
  if(doc&&!dirty)openRecord(null);
  if(doc)show('form');
  if(adm&&$('#v-form').classList.contains('on'))show('list');
+ if(!window.claude?.use)[$('#mailBtn1'),$('#mailBtn2'),$('#mailStats'),$('#mailRep')].forEach(b=>b.hidden=true); // Gmail работи само во claude.ai
  applyRO();
 }
 function applyRO(){const ro=role==='admin';$('#v-form').classList.toggle('ro',ro);$$('#v-form input,#v-form select,#v-form textarea').forEach(e=>e.disabled=ro)}
 function syncRecords(){records=Object.values(perUser).flat();dbStatus('ok',`База поврзана · ${records.length} записи`);fillLists();
  if($('#v-list').classList.contains('on'))renderList();if($('#v-stats').classList.contains('on'))renderStats();
  if(cur&&!dirty){const live=records.find(r=>r.id===cur.id);if(live&&live.updated!==cur.updated){cur=clone(live);cur.custom=cur.custom||[];fillForm()}}}
+
+/* ---------- онлајн база (Supabase): доктор без најава само внесува; администраторот се најавува и гледа сè ---------- */
+function bootSB(){
+ sb=window.supabase.createClient(SB_URL,SB_KEY);
+ $('#authBtn').hidden=false;
+ dbStatus('','Поврзување…');
+ // повиците кон базата не се чекаат во самиот callback (препорака на Supabase), туку веднаш потоа
+ sb.auth.onAuthStateChange((_e,s)=>{setTimeout(()=>applySession(s),0)});
+}
+async function applySession(session){
+ me=session?.user?.id||null;
+ let admin=false;
+ if(session){const{data,error}=await sb.rpc('is_admin');admin=!error&&data===true}
+ sbAdmin=admin;
+ $('#authBtn').textContent=session?'Одјава':'Најава за администратор';
+ if(admin){setRole('local');show('list');await loadSB()}
+ else{records=[];setRole('doctor');dbStatus('ok',session?'Оваа сметка нема администраторски пристап':'Внес на нов пациент')}
+}
+async function loadSB(){
+ const[r,s]=await Promise.all([sb.from('records').select('data').order('created_at',{ascending:false}),sb.from('settings').select('data').eq('id',1).maybeSingle()]);
+ if(r.error){dbStatus('off','Грешка во базата: '+r.error.message);return}
+ records=r.data.map(x=>x.data);
+ if(s.data?.data){Object.assign(settings,s.data.data);applyTheme()}
+ fillLists();dbStatus('ok',`Администратор · ${records.length} записи`);
+ if($('#v-list').classList.contains('on'))renderList();if($('#v-stats').classList.contains('on'))renderStats();if($('#v-settings').classList.contains('on'))fillSettings();
+}
+$('#authBtn').onclick=async()=>{if(!sb)return;const{data:{session}}=await sb.auth.getSession();if(session){await sb.auth.signOut();toast('Одјавени сте.')}else{$('#loginOvl').classList.add('on');$('#lgUser').focus()}};
+$('#loginClose').onclick=()=>$('#loginOvl').classList.remove('on');
+$('#loginForm').onsubmit=async e=>{e.preventDefault();const u=$('#lgUser').value.trim(),p=$('#lgPass').value;const email=u.includes('@')?u:u+'@'+ADMIN_DOMAIN;
+ const{error}=await sb.auth.signInWithPassword({email,password:p});$('#lgPass').value='';
+ if(error){toast('Погрешно корисничко име или лозинка.');return}$('#loginOvl').classList.remove('on');toast('Најавени сте.')};
 
 /* ---------- boot ---------- */
 function dbStatus(c,t){$('#dbDot').className='dot '+c;$('#dbTxt').textContent=t}
@@ -699,6 +746,9 @@ J=build3D();
 renderList();applyTheme();fillLists();
 (async()=>{
  const use=window.claude?.use;
+ if(!use&&SB_URL){
+  if(!window.supabase){setRole('doctor');$('#saveBtn1').disabled=$('#saveBtn2').disabled=true;dbStatus('off','Онлајн базата не може да се вчита — проверете ја интернет врската');return}
+  try{bootSB()}catch(e){dbStatus('off','Онлајн базата не е достапна: '+(e?.message||''))}return}
  if(!use){dbStatus('off','Локален режим — податоците остануваат само на овој уред');loadLocal();return}
  let done=false;const timer=setTimeout(()=>{if(!done){dbStatus('off','Базата не одговара — локален режим');loadLocal()}},10000);
  try{
