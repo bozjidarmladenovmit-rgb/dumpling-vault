@@ -111,7 +111,7 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
     <h2 id="formTitle">Нов запис</h2>
     <span class="dirty" id="dirty">● Незачувани промени</span>
     <button class="btn" id="repBtn1">Извештај</button>
-    <button class="btn acc" id="mailBtn1">Испрати на мејл</button>
+    <button class="btn acc" id="mailBtn1">Испрати по е-пошта</button>
     <button class="btn pri" id="saveBtn1">Зачувај</button>
   </div>
 
@@ -170,7 +170,7 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 </style>
   <div class="sec">
     <h3>Позиции на импланти</h3>
-    <p class="hint">Повлечи за ротација, скрол или штипни за зум. Клик на заб го обележува како имплант (FDI нумерација). Режимот „Отсутен“ означува заби што недостасуваат.</p>
+    <p class="hint">Повлечете за ротација, скролувајте или штипнете за зумирање. Клик на заб го обележува како имплант (FDI нумерација). Режимот „Отсутен“ означува заби што недостасуваат.</p>
     <div class="viewer" id="viewer">
       <div class="vtop">
         <div class="seg" id="segMode"><button data-m="implant" class="on">Имплант</button><button data-m="missing">Отсутен заб</button></div>
@@ -218,13 +218,13 @@ details.cat[open] summary{margin-bottom:10px}
 </style>
   <div class="sec">
     <h3>Тек на интервенцијата</h3>
-    <p class="hint">Означи што е направено; полето за текст е за дополнителен опис.</p>
+    <p class="hint">Означете што е направено; полето за текст е за дополнителен опис.</p>
     <div class="list" id="stepBox"></div>
   </div>
 
   <div class="sec">
     <h3>Потрошен материјал</h3>
-    <p class="hint">Секоја ставка: штиклирај, внеси количина и по потреба опис (LOT, тип, големина). Ова е основата за контрола на потрошувачката.</p>
+    <p class="hint">За секоја ставка: штиклирајте, внесете количина и по потреба опис (LOT, тип, големина). Ова е основата за контрола на потрошувачката.</p>
     <div id="matBox"></div>
   </div>
 
@@ -241,7 +241,7 @@ details.cat[open] summary{margin-bottom:10px}
       <button class="btn danger ghost" id="delBtn">Избриши запис</button>
       <span style="margin-inline-start:auto"></span>
       <button class="btn" id="repBtn2">Извештај</button>
-      <button class="btn acc" id="mailBtn2">Испрати на мејл</button>
+      <button class="btn acc" id="mailBtn2">Испрати по е-пошта</button>
       <button class="btn pri" id="saveBtn2">Зачувај</button>
     </div>
     <div id="histBox" style="margin-top:16px;font-size:14px;color:var(--mute)"></div>
@@ -268,7 +268,7 @@ details.cat[open] summary{margin-bottom:10px}
     <div class="f"><label for="sStat">Статус</label><select id="sStat"><option value="">Сите</option><option value="done">Само завршени</option></select></div>
   </div>
   <div class="kpis" id="kpis"></div>
-  <div class="bar2"><h3>Збир по материјал</h3><div class="acts"><button class="btn" id="csvBtn">Преземи CSV</button><button class="btn acc" id="mailStats">Испрати на мејл</button></div></div>
+  <div class="bar2"><h3>Збир по материјал</h3><div class="acts"><button class="btn" id="csvBtn">Преземи CSV</button><button class="btn acc" id="mailStats">Испрати по е-пошта</button></div></div>
   <div id="aggBox"></div>
   <div class="bar2"><h3>По интервенција</h3></div>
   <div id="perBox"></div>
@@ -288,8 +288,8 @@ details.cat[open] summary{margin-bottom:10px}
     </div>
   </div>
   <div class="sec">
-    <h3>Е-пошта за извоз</h3>
-    <p class="hint">Извештаите се праќаат од поврзаниот Gmail на корисникот до овие адреси (одделени со запирка). Пр. управа, архива, професор.</p>
+    <h3>Е-пошта за извештаи</h3>
+    <p class="hint">Извештаите се испраќаат на овие адреси (одделени со запирка). Пр. управа, архива, професор.</p>
     <div class="f"><label for="c_mail">Примачи</label><input id="c_mail" data-s="emails" placeholder="arhiva@klinika.mk, uprava@klinika.mk"></div>
     <label class="chk" style="max-width:520px"><input type="checkbox" id="c_pm" data-s="ccPatient"><span><b>Испрати копија и до пациентот</b><small>Ако е внесена е-пошта на пациентот</small></span></label>
   </div>
@@ -321,7 +321,7 @@ details.cat[open] summary{margin-bottom:10px}
 </style>
 <div class="ovl" id="ovl" role="dialog" aria-modal="true" aria-label="Извештај">
   <div class="modal">
-    <div class="mhead"><h3>Извештај за пациент</h3><button class="btn" id="dlRep">Преземи</button><button class="btn" id="cpRep">Копирај</button><button class="btn acc" id="mailRep">Испрати на мејл</button><button class="btn ghost" id="closeRep" aria-label="Затвори">✕</button></div>
+    <div class="mhead"><h3>Извештај за пациент</h3><button class="btn" id="dlRep">Преземи</button><button class="btn" id="cpRep">Копирај</button><button class="btn acc" id="mailRep">Испрати по е-пошта</button><button class="btn ghost" id="closeRep" aria-label="Затвори">✕</button></div>
     <div class="mailbox" id="mailAsk"><div class="f"><label for="askMail">На кои адреси да се испрати? (одделени со запирка)</label><input id="askMail" type="email" multiple></div><button class="btn acc" id="askSend">Испрати</button></div>
     <div class="rep" id="repBox"></div>
   </div>
@@ -358,12 +358,12 @@ const b64=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.lengt
 /* ---------- catalogue ---------- */
 const UQ=[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28], LQ=[48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38];
 const SYSTEMS=['ICX','Straumann BLT','Straumann BLX','Straumann TL','Nobel Biocare Active','Nobel Replace','Osstem TS III','Osstem SOI','MegaGen AnyRidge','MegaGen BlueDiamond','Dentium SuperLine','Neodent Helix GM','BioHorizons Tapered','Zimmer TSV','Alpha-Bio NEO','MIS C1','MIS V3','Implantium','Bredent SKY','Camlog Progressive','Astra Tech EV'];
-const STEPS=[['ext','Екстракција во иста сесија'],['immed','Имедијатна имплантација'],['delayed','Одложена имплантација (зарастен алвеоларен гребен)'],['guided','Водена хирургија со шаблон'],['flapless','Flapless пристап'],['flap','Мукопериостален режањ'],['onestage','Еднофазен протокол (healing abutment)'],['twostage','Двофазен протокол (cover screw)'],['sinint','Синус лифт – затворен (crestal, со остеотоми)'],['sinext','Синус лифт – отворен (латерален прозорец)'],['gbr','Водена коскена регенерација (GBR)'],['split','Split crest / проширување на гребен'],['socket','Пресервација на алвеола'],['soft','Мекоткивна аугментација'],['load','Имедијатно оптоварување (привремена коронка)'],['suture','Шиење'],['postrtg','Постоперативна контролна снимка']];
+const STEPS=[['ext','Екстракција во иста сесија'],['immed','Имедијатна имплантација'],['delayed','Одложена имплантација (зарастен алвеоларен гребен)'],['guided','Водена хирургија со шаблон'],['flapless','Flapless пристап (без режањ)'],['flap','Мукопериостален режањ'],['onestage','Еднофазен протокол (healing abutment)'],['twostage','Двофазен протокол (cover screw)'],['sinint','Синус лифт – затворен (crestal, со остеотоми)'],['sinext','Синус лифт – отворен (латерален прозорец)'],['gbr','Водена коскена регенерација (GBR)'],['split','Split crest / проширување на гребен'],['socket','Пресервација на алвеола'],['soft','Мекоткивна аугментација'],['load','Имедијатно оптоварување (привремена коронка)'],['suture','Шиење'],['postrtg','Постоперативна контролна снимка']];
 const CATS=[
- {id:'impl',t:'1. Материјали поврзани директно со имплантот',items:[['fixture','Имплант (fixture)','ком'],['cover','Cover screw','ком'],['heal','Healing abutment','ком'],['abut','Абатмент (стандарден / аголен)','ком'],['mua','Multi-unit абатмент','ком'],['tibase','Ti-base (титаниумска база)','ком'],['transfer','Transfer / impression coping','ком'],['scanbody','Scan body (дигитален отпечаток)','ком'],['analog','Аналог за модел','ком'],['tempcyl','Привремен цилиндар / PEEK','ком'],['tempcrown','Привремена коронка','ком'],['guide','Хируршки шаблон','ком']]},
- {id:'surg',t:'2. Хируршки потрошен материјал',items:[['gloves','Стерилни ракавици','пар'],['masks','Хируршки маски','ком'],['caps','Хируршки капи','ком'],['gowns','Стерилни мантили','ком'],['gauze','Хируршки компреси и гази','пак.'],['drapes','Стерилни хируршки чаршафи / имплант сет','сет'],['saline','Физиолошки раствор (ладење и испирање)','ml'],['irrig','Иригациска цевка за физиодиспенсер','ком'],['syringe','Игли и шприцеви','ком'],['sutures','Хируршки конци','ком'],['blade','Скалпел / ножеви за еднократна употреба','ком'],['suction','Стерилни аспирациски цевки','ком'],['covers','Заштитни навлаки (светло, микромотор, кабли)','ком'],['disinf','Дезинфекциски средства','ml'],['drills','Свредла (трошење / замена)','ком'],['eyes','Заштитни очила / визир за пациент','ком']]},
+ {id:'impl',t:'1. Материјали поврзани директно со имплантот',items:[['fixture','Имплант (fixture)','ком'],['cover','Покривен шраф (cover screw)','ком'],['heal','Гингивален формер (healing abutment)','ком'],['abut','Абатмент (стандарден / аголен)','ком'],['mua','Multi-unit абатмент','ком'],['tibase','Ti-base (титаниумска база)','ком'],['transfer','Трансфер за отпечаток (impression coping)','ком'],['scanbody','Скен-тело (scan body) за дигитален отпечаток','ком'],['analog','Аналог за модел','ком'],['tempcyl','Привремен цилиндар / PEEK','ком'],['tempcrown','Привремена коронка','ком'],['guide','Хируршки шаблон','ком']]},
+ {id:'surg',t:'2. Хируршки потрошен материјал',items:[['gloves','Стерилни ракавици','пар'],['masks','Хируршки маски','ком'],['caps','Хируршки капи','ком'],['gowns','Стерилни мантили','ком'],['gauze','Хируршки компреси и гази','пак.'],['drapes','Стерилни хируршки чаршафи / имплант сет','сет'],['saline','Физиолошки раствор (ладење и испирање)','ml'],['irrig','Иригациска цевка за физиодиспенсер','ком'],['syringe','Игли и шприцеви','ком'],['sutures','Хируршки конци','ком'],['blade','Скалпели / сечива за еднократна употреба','ком'],['suction','Стерилни аспирациски цевки','ком'],['covers','Заштитни навлаки (светло, микромотор, кабли)','ком'],['disinf','Дезинфекциони средства','ml'],['drills','Свредла (трошење / замена)','ком'],['eyes','Заштитни очила / визир за пациент','ком']]},
  {id:'anest',t:'3. Анестезија и медикаменти',items:[['ultracain','Ultracain D-S / D-S forte (артикаин)','карп.'],['septanest','Septanest (артикаин)','карп.'],['mepi','Scandonest / мепивакаин','карп.'],['topical','Површински анестетик (гел / спреј)','ком'],['aneedle','Игли за анестезија','ком'],['chx','Хлорхексидин 0,12–0,2 % (антисептик)','ml'],['povid','Повидон-јод (кожа / усни)','ml'],['antib','Антибиотик (пред / постоперативно)','таб.'],['analg','Аналгетик / НСАИЛ','таб.'],['cortic','Кортикостероид (дексаметазон)','амп.'],['hemo','Хемостатик (транексамична киселина, коскен восок)','ком']]},
- {id:'extra',t:'4. Дополнителни материјали – зависно од случајот',items:[['xeno','Вештачка коска – ксенографт (пр. Bio-Oss)','g'],['allo','Вештачка коска – алографт','g'],['synth','Синтетска коска (β-TCP – бета-трикалциум фосфат / HA – хидроксиапатит)','g'],['auto','Автогена коска (колектор / скрепер)','cc'],['membrane','Колагена ресорптивна мембрана','ком'],['ptfe','Нересорптивна мембрана (d-PTFE / Ti-мрежа)','ком'],['tacks','Фиксирачки пинови (tacks) за мембрана','ком'],['bscrew','Коскени шрафови (tenting / блок)','ком'],['prf','PRF / A-PRF (епрувети)','епр.'],['sponge','Колагенски сунѓер','ком'],['ctg','Сврзно-ткивен графт / колагена матрица','ком'],['sinkit','Сет за синус лифт (балон / остеотоми)','сет'],['hyal','Хијалуронска киселина (гел)','ml'],['xsut','Дополнителни конци','ком']]}
+ {id:'extra',t:'4. Дополнителни материјали',items:[['xeno','Коскен графт – ксенографт (пр. Bio-Oss)','g'],['allo','Коскен графт – алографт','g'],['synth','Синтетски коскен заменител (β-TCP – бета-трикалциум фосфат / HA – хидроксиапатит)','g'],['auto','Автогена коска (колектор / скрепер)','cc'],['membrane','Колагенска ресорптивна мембрана','ком'],['ptfe','Нересорптивна мембрана (d-PTFE) / титаниумска мрежа','ком'],['tacks','Фиксирачки пинови (tacks) за мембрана','ком'],['bscrew','Коскени шрафови (tenting / блок)','ком'],['prf','PRF / A-PRF (епрувети)','епр.'],['sponge','Колагенски сунѓер','ком'],['ctg','Сврзноткивен графт / колагенска матрица','ком'],['sinkit','Сет за синус лифт (балон / остеотоми)','сет'],['hyal','Хијалуронска киселина (гел)','ml'],['xsut','Дополнителни конци','ком']]}
 ];
 const MAT={};CATS.forEach(c=>c.items.forEach(([id,n,u])=>MAT[id]={n,u,cat:c.t}));
 
@@ -396,7 +396,7 @@ function renderList(){
  const q=$('#q').value.trim().toLowerCase(),st=$('#fStatus').value;
  const rows=records.filter(r=>(!st||r.status===st)&&(!q||[r.pacient,...teamNames(r),r.karton,implList(r).join(' ')].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updated||0)-(a.updated||0));
  if(!rows.length){$('#listBox').innerHTML=`<div class="empty">${records.length?'Нема записи за ова пребарување.':'Сè уште нема внесени пациенти. Кликнете „+ Нов пациент“ за првиот запис.'}</div>`;return}
- $('#listBox').innerHTML=`<table class="stack"><thead><tr><th>Датум</th><th>Пациент</th><th>Тим</th><th>Импланти</th><th>Статус</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td style="white-space:nowrap">${esc(fmtD(r.date))}</td><td><b>${esc(r.pacient||'—')}</b>${r.karton?`<br><small style="color:var(--mute)">карт. ${esc(r.karton)}</small>`:''}</td><td>${teamHTML(r)}</td><td class="fdis">${esc(implList(r).join(', ')||'—')}</td><td><span class="pill ${r.status==='done'?'done':'draft'}">${r.status==='done'?'Завршено':'Нацрт'}</span></td><td><div class="acts"><button class="btn" data-open="${esc(r.id)}">Отвори</button><button class="btn" data-rep="${esc(r.id)}">Извештај</button><button class="btn acc" data-mail="${esc(r.id)}">Мејл</button></div></td></tr>`).join('')}</tbody></table>`;
+ $('#listBox').innerHTML=`<table class="stack"><thead><tr><th>Датум</th><th>Пациент</th><th>Тим</th><th>Импланти</th><th>Статус</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td style="white-space:nowrap">${esc(fmtD(r.date))}</td><td><b>${esc(r.pacient||'—')}</b>${r.karton?`<br><small style="color:var(--mute)">карт. ${esc(r.karton)}</small>`:''}</td><td>${teamHTML(r)}</td><td class="fdis">${esc(implList(r).join(', ')||'—')}</td><td><span class="pill ${r.status==='done'?'done':'draft'}">${r.status==='done'?'Завршено':'Нацрт'}</span></td><td><div class="acts"><button class="btn" data-open="${esc(r.id)}">Отвори</button><button class="btn" data-rep="${esc(r.id)}">Извештај</button><button class="btn acc" data-mail="${esc(r.id)}">Е-пошта</button></div></td></tr>`).join('')}</tbody></table>`;
 }
 $('#q').oninput=renderList;$('#fStatus').onchange=renderList;
 $('#listBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=records.find(x=>x.id===(b.dataset.open||b.dataset.rep||b.dataset.mail));if(!r)return;if(b.dataset.open){openRecord(r);show('form')}else if(b.dataset.rep)openReport(r);else sendMail(r)};
@@ -474,11 +474,11 @@ async function persist(r){
  else{const i=records.findIndex(x=>x.id===r.id);i>=0?records[i]=r:records.push(r);try{localStorage.setItem('mitimpl',JSON.stringify(records))}catch{}}
 }
 async function save(){
- if(role==='admin'){toast('Записите ги гледа само администраторот — не може да се менуваат.');return false}
+ if(role==='admin'){toast('Записите ги гледа само администраторот — не можат да се менуваат.');return false}
  syncTeam();
  if(!cur.pacient.trim()){toast('Внесете име на пациентот.');$('#i_pac').focus();return false}
  if(!cur.date){toast('Внесете датум на интервенцијата.');$('#i_date').focus();return false}
- if(cur.dob&&cur.dob>today()){toast('Датумот на раѓање не може да е во иднина.');$('#i_dob').focus();return false}
+ if(cur.dob&&cur.dob>today()){toast('Датумот на раѓање не може да биде во иднина.');$('#i_dob').focus();return false}
  for(const[k,id]of[['followup','#i_ctrl'],['sutureOut','#i_sut']])if(cur[k]&&cur[k]<cur.date){toast(k==='followup'?'Контролниот преглед не може да биде пред интервенцијата.':'Вадењето конци не може да биде пред интервенцијата.');$(id).focus();return false}
  const isNew=!records.some(r=>r.id===cur.id);
  cur.updated=Date.now();cur.updatedBy=me||'';if(isNew){cur.created=cur.updated;cur.createdBy=me||''}
@@ -490,7 +490,7 @@ async function save(){
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='s'&&$('#v-form').classList.contains('on')){e.preventDefault();save()}if(e.key==='Escape')closeRep()});
 [$('#repBtn1'),$('#repBtn2')].forEach(b=>b.onclick=()=>openReport(cur));
 [$('#mailBtn1'),$('#mailBtn2')].forEach(b=>b.onclick=async()=>{if(dirty&&!(await save()))return;sendMail(cur)});
-let delArm=0;$('#delBtn').onclick=async()=>{if(Date.now()-delArm>4000){delArm=Date.now();toast('Кликнете уште еднаш за потврда на бришење.');return}
+let delArm=0;$('#delBtn').onclick=async()=>{if(Date.now()-delArm>4000){delArm=Date.now();toast('Кликнете уште еднаш за да го потврдите бришењето.');return}
  try{if(sb){const{error}=await sb.from('records').delete().eq('id',cur.id);if(error)throw error;records=records.filter(r=>r.id!==cur.id)}else if(db)await db.collection('patients').doc(cur.id).delete();else{records=records.filter(r=>r.id!==cur.id);try{localStorage.setItem('mitimpl',JSON.stringify(records))}catch{}}toast('Записот е избришан.');cur=null;show('list')}catch(err){toast('Бришењето не успеа: '+(err?.message||''))}};
 
 /* ---------- report ---------- */
@@ -782,7 +782,7 @@ renderList();applyTheme();fillLists();
 (async()=>{
  const use=window.claude?.use;
  if(!use&&SB_URL){
-  if(!window.supabase){setRole('doctor');$('#saveBtn1').disabled=$('#saveBtn2').disabled=true;dbStatus('off','Онлајн базата не може да се вчита — проверете ја интернет врската');return}
+  if(!window.supabase){setRole('doctor');$('#saveBtn1').disabled=$('#saveBtn2').disabled=true;dbStatus('off','Онлајн базата не може да се вчита — проверете ја интернет-врската');return}
   try{bootSB()}catch(e){dbStatus('off','Онлајн базата не е достапна: '+(e?.message||''))}return}
  if(!use){dbStatus('off','Локален режим — податоците остануваат само на овој уред');loadLocal();return}
  let done=false;const timer=setTimeout(()=>{if(!done){dbStatus('off','Базата не одговара — локален режим');loadLocal()}},10000);
