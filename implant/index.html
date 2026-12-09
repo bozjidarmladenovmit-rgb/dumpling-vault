@@ -104,6 +104,7 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 .formhead{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .formhead h2{font-size:30px;margin-inline-end:auto}
 .dirty{font-size:13px;color:#a16207;display:none}.dirty.on{display:inline}
+.ro .viewer,.ro #odo,.ro #teamBox button,.ro #addDoc,.ro #matBox button{pointer-events:none;opacity:.7}
 </style>
 <section class="view" id="v-form">
   <div class="formhead">
@@ -358,6 +359,7 @@ const MAT={};CATS.forEach(c=>c.items.forEach(([id,n,u])=>MAT[id]={n,u,cat:c.t}))
 /* ---------- state ---------- */
 let records=[], settings={clinic:'MIT Medical Group',sub:'Имплантологија · евиденција на интервенции и материјали',address:'',emails:'',brand:'#12355b',accent:'#0e9f9a',profs:'',specs:'',ccPatient:false};
 let cur=null, dirty=false, db=null, userNs=null, me=null, names={};
+let role='local'; const subs={}, perUser={}; // role: 'local' | 'admin' | 'doctor'
 const ROLES=['Професор','Специјализант','Доктор специјалист','Доктор','Анестезиолог','Асистент','Мед. сестра / техничар'];
 const teamOf=r=>r.team?.length?r.team:[{role:'Професор',name:r.profesor||''},{role:'Специјализант',name:r.specijalizant||''}];
 const teamNames=r=>teamOf(r).map(m=>m.name).filter(Boolean);
@@ -404,7 +406,7 @@ function fillForm(){
  $('#rtg_cbct').checked=!!cur.rtg.cbct;$('#rtg_opg').checked=!!cur.rtg.opg;
  $('#stepBox').innerHTML=STEPS.map(([id,n])=>{const s=cur.steps[id]||{};return `<div class="it step"><label><input type="checkbox" data-st="${id}" ${s.on?'checked':''}>${esc(n)}</label><input class="n" data-stn="${id}" value="${esc(s.note||'')}" placeholder="опис…" aria-label="Опис: ${esc(n)}"></div>`}).join('');
  $('#matBox').innerHTML=CATS.map(c=>{const n=c.items.filter(([id])=>cur.mats[id]?.on).length;return `<details class="cat" ${c.id!=='extra'||n?'open':''}><summary>${esc(c.t)} <em>${n?n+' означени':''}</em></summary><div class="list">${c.items.map(([id,nm,u])=>matRow(id,nm,u)).join('')}${c.id==='extra'?cur.custom.map((x,i)=>matRow('c'+i,x.n,x.u,true)).join(''):''}</div>${c.id==='extra'?`<div class="addrow"><input id="newMat" placeholder="Друг материјал (име)"><input id="newMatU" placeholder="единица" style="flex:0 1 110px"><button class="btn" id="addMat">Додај</button></div>`:''}</details>`}).join('');
- renderTeeth();renderHist();setDirty(false);
+ renderTeeth();renderHist();setDirty(false);applyRO();
 }
 function matRow(id,nm,u){const m=cur.mats[id]||{};return `<div class="it"><label><input type="checkbox" data-m="${id}" ${m.on?'checked':''}>${esc(nm)}</label><div class="q"><input type="number" min="0" step="any" inputmode="decimal" data-mq="${id}" value="${esc(m.qty??'')}" aria-label="Количина"><span>${esc(u)}</span></div><input class="n" data-mn="${id}" value="${esc(m.note||'')}" placeholder="опис, LOT, тип…" aria-label="Опис"></div>`}
 $('#v-form').addEventListener('input',e=>{
@@ -453,10 +455,11 @@ async function renderHist(){const h=(cur.history||[]).slice(-12).reverse();if(!h
 function log(r,a){(r.history??=[]).push({t:Date.now(),by:me||'',a});if(r.history.length>80)r.history=r.history.slice(-80)}
 async function persist(r){
  r=clone(r);
- if(db){await db.collection('patients').doc(r.id).set(r)}
+ if(db){await db.collection('entries/'+me+'/records').doc(r.id).set(r)}
  else{const i=records.findIndex(x=>x.id===r.id);i>=0?records[i]=r:records.push(r);try{localStorage.setItem('mitimpl',JSON.stringify(records))}catch{}}
 }
 async function save(){
+ if(role==='admin'){toast('Записите ги гледа само администраторот — не може да се менуваат.');return false}
  syncTeam();
  if(!cur.pacient.trim()){toast('Внесете име на пациентот.');$('#i_pac').focus();return false}
  if(!cur.date){toast('Внесете датум на интервенцијата.');$('#i_date').focus();return false}
@@ -465,7 +468,7 @@ async function save(){
  const isNew=!records.some(r=>r.id===cur.id);
  cur.updated=Date.now();cur.updatedBy=me||'';if(isNew){cur.created=cur.updated;cur.createdBy=me||''}
  log(cur,isNew?'креиран запис':'изменет запис');
- try{await persist(cur);setDirty(false);$('#formTitle').textContent=cur.pacient;renderHist();toast(db?'Зачувано во базата.':'Зачувано локално на овој уред.');if(!db)renderList();return true}
+ try{await persist(cur);setDirty(false);if(role==='doctor'){toast('Записот е зачуван. Можете да внесете следен пациент.');openRecord(null);return true}$('#formTitle').textContent=cur.pacient;renderHist();toast(db?'Зачувано во базата.':'Зачувано локално на овој уред.');if(!db)renderList();return true}
  catch(err){toast('Не е зачувано: '+(err?.message||err?.code||'грешка')+'. Обидете се повторно.');return false}
 }
 [$('#saveBtn1'),$('#saveBtn2')].forEach(b=>b.onclick=save);
@@ -670,9 +673,28 @@ function build3D(){
  return{get mode(){return mode},resize,sizeImplant,recolor(){for(const f in teeth){teeth[f].lab.material.map.__s='';paint(f)}},sync(t,im){state.teeth=t||{};state.implants=im||{};for(const f in teeth){paint(f);if(state.teeth[f]==='implant')sizeImplant(f,state.implants[f])}}};
 }
 
+/* ---------- улоги: администраторот ги гледа записите (само за читање); докторот само внесува ---------- */
+function setRole(r){
+ role=r;const doc=r==='doctor',adm=r==='admin';
+ $('#tabForm').hidden=adm;
+ $$('.tabs button').forEach(b=>{if(b.dataset.v!=='form')b.hidden=doc});
+ $('#newBtn').hidden=doc;
+ $('#saveBtn1').hidden=$('#saveBtn2').hidden=adm;
+ $('#delBtn').hidden=r!=='local';
+ [$('#repBtn1'),$('#repBtn2'),$('#mailBtn1'),$('#mailBtn2')].forEach(b=>b.hidden=doc);
+ if(doc&&!dirty)openRecord(null);
+ if(doc)show('form');
+ if(adm&&$('#v-form').classList.contains('on'))show('list');
+ applyRO();
+}
+function applyRO(){const ro=role==='admin';$('#v-form').classList.toggle('ro',ro);$$('#v-form input,#v-form select,#v-form textarea').forEach(e=>e.disabled=ro)}
+function syncRecords(){records=Object.values(perUser).flat();dbStatus('ok',`База поврзана · ${records.length} записи`);fillLists();
+ if($('#v-list').classList.contains('on'))renderList();if($('#v-stats').classList.contains('on'))renderStats();
+ if(cur&&!dirty){const live=records.find(r=>r.id===cur.id);if(live&&live.updated!==cur.updated){cur=clone(live);cur.custom=cur.custom||[];fillForm()}}}
+
 /* ---------- boot ---------- */
 function dbStatus(c,t){$('#dbDot').className='dot '+c;$('#dbTxt').textContent=t}
-function loadLocal(){try{records=JSON.parse(localStorage.getItem('mitimpl')||'[]');Object.assign(settings,JSON.parse(localStorage.getItem('mitimpl_set')||'{}'))}catch{}applyTheme();fillLists();renderList()}
+function loadLocal(){setRole('local');try{records=JSON.parse(localStorage.getItem('mitimpl')||'[]');Object.assign(settings,JSON.parse(localStorage.getItem('mitimpl_set')||'{}'))}catch{}applyTheme();fillLists();renderList()}
 J=build3D();
 renderList();applyTheme();fillLists();
 (async()=>{
@@ -682,12 +704,20 @@ renderList();applyTheme();fillLists();
  try{
   db=await claude.use('db');userNs=await claude.use('user');
   if(userNs){try{me=await userNs.id()}catch{}}
-  if(!db){clearTimeout(timer);done=true;dbStatus('off','Најавете се за пристап до базата — локален режим');loadLocal();return}
+  if(!db||!me){clearTimeout(timer);done=true;dbStatus('off','Најавете се за пристап до базата — локален режим');loadLocal();return}
   db.doc('config/settings').onSnapshot(s=>{if(s.exists){Object.assign(settings,s.data());applyTheme();fillLists();if($('#v-settings').classList.contains('on'))fillSettings()}},()=>{});
-  db.collection('patients').onSnapshot(snap=>{done=true;clearTimeout(timer);records=snap.docs.map(d=>({...d.data(),id:d.data().id||d.id}));dbStatus('ok',`База поврзана · ${records.length} записи`);fillLists();
-   if($('#v-list').classList.contains('on'))renderList();if($('#v-stats').classList.contains('on'))renderStats();
-   if(cur&&!dirty){const live=records.find(r=>r.id===cur.id);if(live&&live.updated!==cur.updated){cur=clone(live);cur.custom=cur.custom||[];fillForm()}}
-  },err=>{done=true;clearTimeout(timer);dbStatus('off','Грешка во базата: '+(err?.code||''));});
+  // Администраторот го чита регистарот на докторите и сите нивни записи. Докторот нема право да го чита регистарот.
+  db.collection('registry').onSnapshot(snap=>{
+   done=true;clearTimeout(timer);if(role!=='admin')setRole('admin');
+   const ids=snap.docs.map(d=>d.id);
+   for(const id of Object.keys(subs))if(!ids.includes(id)){subs[id]();delete subs[id];delete perUser[id]}
+   for(const id of ids)if(!subs[id])subs[id]=db.collection('entries/'+id+'/records').onSnapshot(s=>{perUser[id]=s.docs.map(d=>({...d.data(),id:d.data().id||d.id}));syncRecords()},()=>{});
+   syncRecords();
+  },err=>{
+   done=true;clearTimeout(timer);
+   if(/denied|permission|unauth/i.test(String(err?.code||err?.message||''))){setRole('doctor');dbStatus('ok','Режим на доктор · внесување на нови записи');db.doc('registry/'+me).set({seen:Date.now()}).catch(()=>{})}
+   else dbStatus('off','Грешка во базата: '+(err?.code||''));
+  });
  }catch(e){clearTimeout(timer);dbStatus('off','Базата не е достапна — локален режим');loadLocal()}
 })();
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
