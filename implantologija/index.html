@@ -756,8 +756,10 @@ async function applySession(session){
  sbAdmin=admin;
  $('#authBtn').textContent=session?'Одјава':'Најава за администратор';
  if(admin){setRole('local');show('list');await loadSB()}
- else{records=[];setRole('doctor');dbStatus('ok',session?'Оваа сметка нема администраторски пристап':'Внес на нов пациент')}
+ else{records=[];setRole('doctor');loadBranding();dbStatus('ok',session?'Оваа сметка нема администраторски пристап':'Внес на нов пациент')}
 }
+/* заглавје на клиниката за докторите (без најава): само име, поднаслов, адреса и бои */
+async function loadBranding(){try{const{data,error}=await sb.rpc('public_branding');if(error||!data)return;for(const k of['clinic','sub','address','brand','accent'])if(typeof data[k]==='string'&&data[k])settings[k]=data[k];applyTheme()}catch{}}
 async function loadSB(){
  const[r,s]=await Promise.all([sb.from('records').select('data').order('created_at',{ascending:false}),sb.from('settings').select('data').eq('id',1).maybeSingle()]);
  if(r.error){dbStatus('off','Грешка во базата: '+r.error.message);return}

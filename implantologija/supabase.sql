@@ -58,3 +58,16 @@ grant select, insert, update, delete on public.settings to authenticated;
 -- ПОТОА (откако ќе го креирате администраторот во Authentication → Users):
 -- insert into public.admins (user_id)
 --   select id from auth.users where email = 'bozjidar@mit-implant.local';
+
+-- Јавно само заглавјето на клиниката (име, поднаслов, адреса, бои) за прегледот кај докторите.
+-- Табелата settings останува заклучена; примачите на е-пошта и останатото не се гледаат.
+create or replace function public.public_branding() returns jsonb
+language sql stable security definer set search_path = public
+as $$
+  select coalesce((select jsonb_strip_nulls(jsonb_build_object(
+    'clinic', data->'clinic', 'sub', data->'sub', 'address', data->'address',
+    'brand', data->'brand', 'accent', data->'accent'))
+    from public.settings where id = 1), '{}'::jsonb)
+$$;
+revoke all on function public.public_branding() from public;
+grant execute on function public.public_branding() to anon, authenticated;
