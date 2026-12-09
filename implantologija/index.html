@@ -521,7 +521,9 @@ let repRec=null;
 function openReport(r){repRec=clone(r);$('#repBox').innerHTML=reportHTML(repRec);$('#mailAsk').classList.remove('on');$('#ovl').classList.add('on')}
 function closeRep(){$('#ovl').classList.remove('on')}
 $('#closeRep').onclick=closeRep;$('#ovl').onclick=e=>{if(e.target.id==='ovl')closeRep()};
-const fname=r=>('Izvestaj '+(r.pacient||'pacient')+' '+(r.date||'')).replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
+const LAT={а:'a',б:'b',в:'v',г:'g',д:'d',ѓ:'gj',е:'e',ж:'zh',з:'z',ѕ:'dz',и:'i',ј:'j',к:'k',л:'l',љ:'lj',м:'m',н:'n',њ:'nj',о:'o',п:'p',р:'r',с:'s',т:'t',ќ:'kj',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',џ:'dzh',ш:'sh'};
+const latin=s=>String(s).replace(/[\u0400-\u04FF]/g,c=>{const l=LAT[c.toLowerCase()];return l===undefined?'':c===c.toLowerCase()?l:l[0].toUpperCase()+l.slice(1)});
+const fname=r=>latin('Izvestaj '+(r.pacient||'pacient')+' '+(r.date||'')).replace(/[^A-Za-z0-9 ._-]/g,'').replace(/\s+/g,' ').trim(); // латиница: Chrome ги одбива кириличните имиња на фајлови
 $('#dlRep').onclick=()=>download(fname(repRec)+'.html',`<!DOCTYPE html><html lang="mk"><head><meta charset="utf-8"><title>${esc(fname(repRec))}</title></head><body style="margin:0;background:#f3f6f9">${reportHTML(repRec)}</body></html>`);
 $('#cpRep').onclick=async()=>{try{await navigator.clipboard.writeText($('#repBox').innerText);toast('Текстот на извештајот е копиран.')}catch{toast('Копирањето не е дозволено во овој прелистувач.')}};
 $('#mailRep').onclick=()=>sendMail(repRec);
@@ -532,12 +534,31 @@ async function download(name,data){const d=await (window.claude?.use?.('download
 let pendingMail=null;
 const parseMails=s=>String(s||'').split(/[,;\s]+/).map(x=>x.trim()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
 function csvFor(r){const rows=[['Категорија','Материјал','Количина','Единица','Опис']];CATS.forEach(c=>c.items.concat(c.id==='extra'?(r.custom||[]).map((x,i)=>['c'+i,x.n,x.u]):[]).forEach(([id,n,u])=>{const m=r.mats?.[id];if(m?.on)rows.push([c.t,n,m.qty||'',u,m.note||''])}));return '﻿'+rows.map(x=>x.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n')}
+/* Без Gmail врска (онлајн верзија): се отвора програмата за е-пошта со готов текст, а целиот извештај се презема за прикачување */
+function openMail(to,subject,body){
+ if(body.length>1800)body=body.slice(0,1800)+'\n…\n(Целиот извештај е во преземениот фајл — прикачете го.)';
+ setTimeout(()=>{location.href='mailto:'+to.map(encodeURIComponent).join(',')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)},400);
+ toast('Се отвора вашата е-пошта. Извештајот е преземен како фајл — прикачете го во пораката.',7000);
+}
+function reportText(r){
+ const L=[],add=(k,v)=>{if(v)L.push(k+': '+v)},im=implList(r);
+ L.push((settings.clinic||'MIT Medical Group')+' — Извештај за имплантолошка интервенција','');
+ add('Датум на интервенција',fmtD(r.date));teamOf(r).filter(m=>m.name).forEach(m=>add(m.role+(m.lead?' (главен оператор)':''),m.name));
+ add('Пациент',r.pacient);add('Датум на раѓање',fmtD(r.dob));add('Број на картон',r.karton);add('Анамнеза / ризици',r.anamneza);
+ add('Дијагностика',[r.rtg?.cbct?'CBCT':'',r.rtg?.opg?'ОПГ':''].filter(Boolean).join(', ')+(r.rtgNote?' — '+r.rtgNote:''));
+ if(im.length){L.push('','Импланти ('+im.length+'):');im.forEach(f=>{const x=r.implants?.[f]||{};L.push(' '+f+': '+[x.sys,[x.d,x.l].filter(Boolean).join('×')&&[x.d,x.l].filter(Boolean).join('×')+' mm',x.lot&&'LOT '+x.lot,x.torque&&x.torque+' Ncm',x.isq&&'ISQ '+x.isq,x.note].filter(Boolean).join(', '))})}
+ const st=STEPS.filter(([id])=>r.steps?.[id]?.on).map(([id,n])=>' '+n+(r.steps[id].note?' — '+r.steps[id].note:''));if(st.length)L.push('','Тек на интервенцијата:',...st);
+ const ms=[];CATS.forEach(c=>c.items.concat(c.id==='extra'?(r.custom||[]).map((x,i)=>['c'+i,x.n,x.u]):[]).forEach(([id,n,u])=>{const m=r.mats?.[id];if(m?.on)ms.push(' '+n+': '+(m.qty||'')+' '+u+(m.note?' ('+m.note+')':''))}));if(ms.length)L.push('','Потрошен материјал:',...ms);
+ L.push('');add('Терапија и препораки',r.therapy);add('Контролен преглед',fmtD(r.followup));add('Вадење конци',fmtD(r.sutureOut));add('Забелешка / компликации',r.note);
+ return L.join('\n');
+}
+function statsText(){const ag=aggregate(filtered());return (settings.clinic||'MIT Medical Group')+' — потрошувачка на материјал\nПериод: '+(fmtD($('#sFrom').value)||'почеток')+' – '+(fmtD($('#sTo').value)||'денес')+($('#sWho').value?' · '+$('#sWho').value:'')+' · '+filtered().length+' интервенции\n\n'+ag.map(x=>x.n+': '+(+x.qty.toFixed(2))+' '+x.u).join('\n')}
 async function sendMail(r,forced){
  let to=forced?parseMails(forced):parseMails(settings.emails);
  if(!forced&&settings.ccPatient&&r.email)to=[...new Set([...to,...parseMails(r.email)])];
  if(!to.length){openReport(r);$('#mailAsk').classList.add('on');$('#askMail').value=r.email||'';$('#askMail').focus();pendingMail=v=>{if(!parseMails(v).length){toast('Внесете валидна е-пошта.');return}sendMail(r,v)};toast('Внесете примач (или поставете стандардни примачи во Поставки).');return}
  const mcp=await (window.claude?.use?.('mcp')??null);
- if(!mcp){toast('Испраќањето по е-пошта не е достапно во овој приказ. Отворете ја апликацијата на claude.ai.');return}
+ if(!mcp){await download(fname(r)+'.html','<!DOCTYPE html><html lang="mk"><head><meta charset="utf-8"><title>'+esc(fname(r))+'</title></head><body style="margin:0;background:#f3f6f9">'+reportHTML(r)+'</body></html>');openMail(to,`Извештај – имплантологија – ${r.pacient||'пациент'} – ${fmtD(r.date)}`,reportText(r));$('#mailAsk').classList.remove('on');return}
  toast('Се испраќа…',20000);
  const subject=`Извештај – имплантологија – ${r.pacient||'пациент'} – ${fmtD(r.date)}`;
  try{
@@ -562,7 +583,7 @@ function renderStats(){
 ['#sFrom','#sTo','#sWho','#sStat'].forEach(s=>$(s).onchange=renderStats);
 function statsCSV(){const rs=filtered();const rows=[['Датум','Пациент','Тим','Импланти','Категорија','Материјал','Количина','Единица','Опис']];rs.forEach(r=>{const im=implList(r).join(' ');CATS.forEach(c=>c.items.concat(c.id==='extra'?(r.custom||[]).map((x,i)=>['c'+i,x.n,x.u]):[]).forEach(([id,n,u])=>{const m=r.mats?.[id];if(m?.on)rows.push([fmtD(r.date),r.pacient,teamOf(r).filter(m=>m.name).map(m=>m.role+': '+m.name).join('; '),im,c.t,n,m.qty||'',u,m.note||''])}))});return '﻿'+rows.map(x=>x.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')}
 $('#csvBtn').onclick=()=>download('Potrosuvacka '+today()+'.csv',statsCSV());
-$('#mailStats').onclick=async()=>{const to=parseMails(settings.emails);if(!to.length){toast('Поставете примачи во Поставки → Е-пошта.');return}const mcp=await (window.claude?.use?.('mcp')??null);if(!mcp){toast('Е-поштата не е достапна во овој приказ.');return}const ag=aggregate(filtered());const html=`<div style="font-family:Arial,sans-serif"><h2 style="color:${settings.brand}">${esc(settings.clinic)} — потрошувачка на материјал</h2><p>Период: ${esc(fmtD($('#sFrom').value)||'почеток')} – ${esc(fmtD($('#sTo').value)||'денес')}${$('#sWho').value?' · '+esc($('#sWho').value):''} · ${filtered().length} интервенции</p><table style="border-collapse:collapse">${ag.map(x=>`<tr><td style="border:1px solid #ddd;padding:5px 8px">${esc(x.n)}</td><td style="border:1px solid #ddd;padding:5px 8px;text-align:right">${esc(+x.qty.toFixed(2))} ${esc(x.u)}</td></tr>`).join('')}</table></div>`;toast('Се испраќа…',20000);try{await mcp.callTool('Gmail','send_message',{to,subject:'Потрошувачка на материјал – '+today(),htmlBody:html,attachments:[{filename:'Potrosuvacka '+today()+'.csv',mimeType:'text/csv',content:b64(statsCSV())}]},{cache:false});toast('Испратено до: '+to.join(', '))}catch(e){toast('Не е испратено ('+(e?.code||'грешка')+'). Проверете ја Gmail врската.',6000)}};
+$('#mailStats').onclick=async()=>{const to=parseMails(settings.emails);if(!to.length){toast('Поставете примачи во Поставки → Е-пошта.');return}const mcp=await (window.claude?.use?.('mcp')??null);if(!mcp){await download('Potrosuvacka '+today()+'.csv',statsCSV());openMail(to,'Потрошувачка на материјал – '+today(),statsText());return}const ag=aggregate(filtered());const html=`<div style="font-family:Arial,sans-serif"><h2 style="color:${settings.brand}">${esc(settings.clinic)} — потрошувачка на материјал</h2><p>Период: ${esc(fmtD($('#sFrom').value)||'почеток')} – ${esc(fmtD($('#sTo').value)||'денес')}${$('#sWho').value?' · '+esc($('#sWho').value):''} · ${filtered().length} интервенции</p><table style="border-collapse:collapse">${ag.map(x=>`<tr><td style="border:1px solid #ddd;padding:5px 8px">${esc(x.n)}</td><td style="border:1px solid #ddd;padding:5px 8px;text-align:right">${esc(+x.qty.toFixed(2))} ${esc(x.u)}</td></tr>`).join('')}</table></div>`;toast('Се испраќа…',20000);try{await mcp.callTool('Gmail','send_message',{to,subject:'Потрошувачка на материјал – '+today(),htmlBody:html,attachments:[{filename:'Potrosuvacka '+today()+'.csv',mimeType:'text/csv',content:b64(statsCSV())}]},{cache:false});toast('Испратено до: '+to.join(', '))}catch(e){toast('Не е испратено ('+(e?.code||'грешка')+'). Проверете ја Gmail врската.',6000)}};
 
 /* ---------- settings ---------- */
 function fillSettings(){$$('[data-s]').forEach(el=>{const v=settings[el.dataset.s];if(el.type==='checkbox')el.checked=!!v;else el.value=v??''})}
@@ -700,7 +721,6 @@ function setRole(r){
  if(doc&&!dirty)openRecord(null);
  if(doc)show('form');
  if(adm&&$('#v-form').classList.contains('on'))show('list');
- if(!window.claude?.use)[$('#mailBtn1'),$('#mailBtn2'),$('#mailStats'),$('#mailRep')].forEach(b=>b.hidden=true); // Gmail работи само во claude.ai
  applyRO();
 }
 function applyRO(){const ro=role==='admin';$('#v-form').classList.toggle('ro',ro);$$('#v-form input,#v-form select,#v-form textarea').forEach(e=>e.disabled=ro)}
