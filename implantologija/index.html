@@ -403,7 +403,7 @@ const blank=()=>({id:uid(),date:today(),status:'draft',team:defTeam(),profesor:'
 function applyTheme(){const r=document.documentElement.style;if(/^#[0-9a-f]{6}$/i.test(settings.brand))r.setProperty('--brand',settings.brand);if(/^#[0-9a-f]{6}$/i.test(settings.accent))r.setProperty('--accent',settings.accent);$('#clinicName').textContent=settings.clinic||'MIT Medical Group';$('#clinicSub').textContent=settings.sub||'';if(J)J.recolor()}
 
 /* ---------- views ---------- */
-function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));if(v==='list')renderList();if(v==='stats')renderStats();if(v==='settings')fillSettings();if(v==='form'){if(!cur)openRecord(null);J&&J.resize()}window.scrollTo(0,0)}
+function show(v){if(sb&&sbAdmin&&v!=='gate')try{sessionStorage.setItem('mitimpl_view',v)}catch{}$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));if(v==='list')renderList();if(v==='stats')renderStats();if(v==='settings')fillSettings();if(v==='form'){if(!cur)openRecord(null);J&&J.resize()}window.scrollTo(0,0)}
 $$('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='form'){if(dirty&&cur&&!confirmLeave())return;openRecord(null)}show(b.dataset.v);if(sbAdmin&&(b.dataset.v==='list'||b.dataset.v==='stats'))loadSB()});
 $('#newBtn').onclick=()=>{if(dirty&&cur&&!confirmLeave())return;openRecord(null);show('form')};
 function confirmLeave(){toast('Имате незачувани промени — зачувајте пред нов запис.');return false}
@@ -421,7 +421,7 @@ $('#q').oninput=renderList;$('#fStatus').onchange=renderList;
 $('#listBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=records.find(x=>x.id===(b.dataset.open||b.dataset.rep||b.dataset.mail));if(!r)return;if(b.dataset.open){openRecord(r);show('form')}else if(b.dataset.rep)openReport(r);else sendMail(r)};
 
 /* ---------- form ---------- */
-function openRecord(r){cur=r?clone(r):blank();cur.custom=cur.custom||[];cur.team=clone(teamOf(cur));dirty=false;fillForm()}
+function openRecord(r){clearDraft();cur=r?clone(r):blank();cur.custom=cur.custom||[];cur.team=clone(teamOf(cur));dirty=false;fillForm()}
 function syncTeam(){cur.profesor=byRole(cur,'Професор');cur.specijalizant=byRole(cur,'Специјализант')}
 function renderTeam(){
  $('#teamBox').innerHTML=cur.team.map((m,i)=>`<div class="tm"><select data-tr="${i}" aria-label="Улога ${i+1}">${ROLES.concat(ROLES.includes(m.role)?[]:[m.role]).map(r=>`<option ${r===m.role?'selected':''}>${esc(r)}</option>`).join('')}</select><input type="text" data-tn="${i}" value="${esc(m.name)}" list="dlStaff" autocomplete="off" placeholder="Име и презиме" aria-label="Име ${i+1}"><label class="lead" title="Главен оператор"><input type="radio" name="lead" data-tl="${i}" ${m.lead?'checked':''}>главен</label>${cur.team.length>1?`<button class="x" type="button" data-tx="${i}" aria-label="Отстрани">×</button>`:'<span></span>'}</div>`).join('');
@@ -431,7 +431,13 @@ $('#addDoc').onclick=()=>{if(cur.team.length>=8)return;cur.team.push({role:'До
 $('#teamBox').addEventListener('input',e=>{const t=e.target;if(t.dataset.tn){cur.team[+t.dataset.tn].name=t.value;syncTeam();setDirty()}});
 $('#teamBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.tr){cur.team[+t.dataset.tr].role=t.value;syncTeam();setDirty()}if(t.dataset.tl){cur.team.forEach((m,i)=>m.lead=i===+t.dataset.tl);setDirty()}});
 $('#teamBox').addEventListener('click',e=>{const b=e.target.closest('[data-tx]');if(!b)return;cur.team.splice(+b.dataset.tx,1);syncTeam();renderTeam();setDirty()});
-function setDirty(v=true){dirty=v;$('#dirty').classList.toggle('on',v)}
+function setDirty(v=true){dirty=v;$('#dirty').classList.toggle('on',v);if(v)saveDraft();else clearDraft()}
+/* нацрт во овој таб (sessionStorage): ако прелистувачот ја вчита страницата одново, незачуваниот запис се враќа; се брише при зачувување, одјава или затворање на табот */
+const draftKey=()=>sb&&me?'mitimpl_draft_'+me:'';
+function saveDraft(){const k=draftKey();if(k&&cur)try{sessionStorage.setItem(k,JSON.stringify(cur))}catch{}}
+function clearDraft(){const k=draftKey();if(k)try{sessionStorage.removeItem(k)}catch{}}
+function takeDraft(){const k=draftKey();if(!k)return null;try{const d=JSON.parse(sessionStorage.getItem(k)||'null');return d&&d.id?d:null}catch{return null}}
+function restoreDraft(d){cur=d;cur.custom=cur.custom||[];cur.team=clone(teamOf(cur));fillForm();show('form');setDirty(true);toast('Вратен е незачуваниот запис.')}
 function fillForm(){
  $('#formTitle').textContent=records.some(r=>r.id===cur.id)?(cur.pacient||'Запис'):'Нов запис';
  $$('#v-form [data-f]').forEach(el=>el.value=cur[el.dataset.f]??'');
@@ -784,9 +790,9 @@ async function applySession(session){
  if(session){const{data,error}=await sb.rpc('is_admin');admin=!error&&data===true}
  sbAdmin=admin;
  $('#authBtn').textContent=session?'Одјава':'Најава';
- if(admin){setRole('local');show('list');await loadSB()}
- else if(session){records=[];myProfile=null;try{const{data,error}=await sb.rpc('my_doctor');if(!error&&data?.name)myProfile=data}catch{}setDirty(false);setRole('doctor');openRecord(null);loadBranding();dbStatus('ok',`Доктор: ${myProfile?.name||myName} · внес на нов пациент`)}
- else{myProfile=null;setDirty(false);setRole('guest');loadBranding();dbStatus('','Не сте најавени')}
+ if(admin){const d=takeDraft();let v='list';try{v=sessionStorage.getItem('mitimpl_view')||'list'}catch{}setRole('local');show(['list','stats','settings'].includes(v)?v:'list');await loadSB();if(d)restoreDraft(d)}
+ else if(session){records=[];myProfile=null;const d=takeDraft();try{const{data,error}=await sb.rpc('my_doctor');if(!error&&data?.name)myProfile=data}catch{}dirty=false;setRole('doctor');if(d)restoreDraft(d);else openRecord(null);loadBranding();dbStatus('ok',`Доктор: ${myProfile?.name||myName} · внес на нов пациент`)}
+ else{myProfile=null;dirty=false;$('#dirty').classList.remove('on');try{Object.keys(sessionStorage).filter(k=>k.startsWith('mitimpl_')).forEach(k=>sessionStorage.removeItem(k))}catch{}setRole('guest');loadBranding();dbStatus('','Не сте најавени')}
 }
 /* заглавје на клиниката за докторите: само име, поднаслов, адреса и бои */
 async function loadBranding(){try{const{data,error}=await sb.rpc('public_branding');if(error||!data)return;for(const k of['clinic','sub','address','brand','accent'])if(typeof data[k]==='string'&&data[k])settings[k]=data[k];applyTheme()}catch{}}
