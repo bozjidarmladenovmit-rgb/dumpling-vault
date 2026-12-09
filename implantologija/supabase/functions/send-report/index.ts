@@ -20,7 +20,11 @@ Deno.serve(async (req) => {
   try {
     // 1. Само администратор
     const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    // тајниот клуч на проектот: стар назив (service_role) или нов (SUPABASE_SECRET_KEYS)
+    let secret = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!secret) { try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); secret = k.default ?? Object.values(k)[0] as string; } catch { /* нема */ } }
+    if (!secret) return json({ error: "server", detail: "нема таен клуч на проектот" }, 500);
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, secret);
     const { data: u } = await admin.auth.getUser(jwt);
     if (!u?.user) return json({ error: "not_admin" }, 401);
     const { data: row } = await admin.from("admins").select("user_id").eq("user_id", u.user.id).maybeSingle();
