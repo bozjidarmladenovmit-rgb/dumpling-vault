@@ -775,7 +775,8 @@ function bootSB(){
  $('#authBtn').hidden=false;
  dbStatus('','Поврзување…');
  // повиците кон базата не се чекаат во самиот callback (препорака на Supabase), туку веднаш потоа
- sb.auth.onAuthStateChange((e,s)=>{if(e==='TOKEN_REFRESHED'||e==='USER_UPDATED')return;setTimeout(()=>applySession(s),0)});
+ // Supabase јавува SIGNED_IN и кога табот повторно ќе се отвори; реагираме само кога навистина се менува корисникот
+ let seen;sb.auth.onAuthStateChange((e,s)=>{const id=s?.user?.id||null;if(id===seen)return;seen=id;setTimeout(()=>applySession(s),0)});
 }
 async function applySession(session){
  me=session?.user?.id||null;myName=userName(session?.user?.email);
