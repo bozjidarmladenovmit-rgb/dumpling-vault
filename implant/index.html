@@ -301,6 +301,11 @@ details.cat[open] summary{margin-bottom:10px}
     </div>
     <button class="btn pri" id="saveSet">Зачувај поставки</button>
   </div>
+  <div class="sec">
+    <h3>Резервна копија</h3>
+    <p class="hint">Во локален режим записите се чуваат само на овој уред. Извезете JSON копија за архива или за пренос; увозот ги додава записите, а ако истиот ID веќе постои, го ажурира.</p>
+    <div class="acts"><button class="btn" id="bkExport">Извези JSON</button><button class="btn" id="bkImportBtn">Увези JSON</button><input type="file" id="bkImport" accept="application/json,.json" hidden></div>
+  </div>
 </section>
 </main>
 
@@ -364,7 +369,7 @@ function applyTheme(){const r=document.documentElement.style;if(/^#[0-9a-f]{6}$/
 
 /* ---------- views ---------- */
 function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));if(v==='list')renderList();if(v==='stats')renderStats();if(v==='settings')fillSettings();if(v==='form'){if(!cur)openRecord(null);J&&J.resize()}window.scrollTo(0,0)}
-$$('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='form'&&!cur)openRecord(null);show(b.dataset.v)});
+$$('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='form'){if(dirty&&cur&&!confirmLeave())return;openRecord(null)}show(b.dataset.v)});
 $('#newBtn').onclick=()=>{if(dirty&&cur&&!confirmLeave())return;openRecord(null);show('form')};
 function confirmLeave(){toast('Имате незачувани промени — зачувајте пред нов запис.');return false}
 
@@ -454,6 +459,9 @@ async function persist(r){
 async function save(){
  syncTeam();
  if(!cur.pacient.trim()){toast('Внесете име на пациентот.');$('#i_pac').focus();return false}
+ if(!cur.date){toast('Внесете датум на интервенцијата.');$('#i_date').focus();return false}
+ if(cur.dob&&cur.dob>today()){toast('Датумот на раѓање не може да е во иднина.');$('#i_dob').focus();return false}
+ for(const[k,id]of[['followup','#i_ctrl'],['sutureOut','#i_sut']])if(cur[k]&&cur[k]<cur.date){toast(k==='followup'?'Контролниот преглед не може да биде пред интервенцијата.':'Вадењето конци не може да биде пред интервенцијата.');$(id).focus();return false}
  const isNew=!records.some(r=>r.id===cur.id);
  cur.updated=Date.now();cur.updatedBy=me||'';if(isNew){cur.created=cur.updated;cur.createdBy=me||''}
  log(cur,isNew?'креиран запис':'изменет запис');
@@ -500,7 +508,7 @@ $('#dlRep').onclick=()=>download(fname(repRec)+'.html',`<!DOCTYPE html><html lan
 $('#cpRep').onclick=async()=>{try{await navigator.clipboard.writeText($('#repBox').innerText);toast('Текстот на извештајот е копиран.')}catch{toast('Копирањето не е дозволено во овој прелистувач.')}};
 $('#mailRep').onclick=()=>sendMail(repRec);
 $('#askSend').onclick=()=>{const to=$('#askMail').value;if(pendingMail)pendingMail(to)};
-async function download(name,data){const d=await (window.claude?.use?.('downloads')??null);if(!d){toast('Преземањето не е достапно во овој приказ.');return}try{await d.save({filename:name,data});toast('Фајлот е подготвен.')}catch(e){toast(e?.code==='declined'?'Преземањето е откажано.':'Преземањето не успеа ('+(e?.code||'грешка')+').')}}
+async function download(name,data){const d=await (window.claude?.use?.('downloads')??null);if(!d){const type=/\.json$/.test(name)?'application/json;charset=utf-8':/\.csv$/.test(name)?'text/csv;charset=utf-8':'text/html;charset=utf-8';const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Фајлот е преземен.');return}try{await d.save({filename:name,data});toast('Фајлот е подготвен.')}catch(e){toast(e?.code==='declined'?'Преземањето е откажано.':'Преземањето не успеа ('+(e?.code||'грешка')+').')}}
 
 /* ---------- e-mail via Gmail connector ---------- */
 let pendingMail=null;
@@ -541,6 +549,9 @@ $('#mailStats').onclick=async()=>{const to=parseMails(settings.emails);if(!to.le
 /* ---------- settings ---------- */
 function fillSettings(){$$('[data-s]').forEach(el=>{const v=settings[el.dataset.s];if(el.type==='checkbox')el.checked=!!v;else el.value=v??''})}
 $('#saveSet').onclick=async()=>{$$('[data-s]').forEach(el=>settings[el.dataset.s]=el.type==='checkbox'?el.checked:el.value);applyTheme();fillLists();try{if(db)await db.doc('config/settings').set(clone(settings));else localStorage.setItem('mitimpl_set',JSON.stringify(settings));toast('Поставките се зачувани.')}catch(e){toast('Поставките не се зачувани: '+(e?.message||e?.code||''))}};
+$('#bkExport').onclick=()=>download('Rezerva implanti '+today()+'.json',JSON.stringify({v:1,exported:Date.now(),records},null,1));
+$('#bkImportBtn').onclick=()=>$('#bkImport').click();
+$('#bkImport').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text())}catch{toast('Фајлот не е валиден JSON.');return}if(!Array.isArray(d?.records)){toast('Фајлот нема записи за увоз.');return}let n=0;for(const r of d.records){if(!r?.id)continue;try{await persist(r);n++}catch{}}toast('Увезени записи: '+n+'.');renderList();fillLists()};
 function fillLists(){const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);const P=[...new Set([...lines(settings.profs),...lines(settings.specs),...records.flatMap(teamNames)])],S=[],Y=[...new Set([...SYSTEMS,...records.flatMap(r=>Object.values(r.implants||{}).map(x=>x.sys)).filter(Boolean)])];$('#dlStaff').innerHTML=P.map(x=>`<option value="${esc(x)}">`).join('');$('#dlSys').innerHTML=Y.map(x=>`<option value="${esc(x)}">`).join('')}
 
 /* ---------- 3D jaw ---------- */
