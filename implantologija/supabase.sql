@@ -89,5 +89,5 @@ as $$
     where s.id = 1 and lower(l->>'u') = lower(split_part(auth.jwt() ->> 'email', '@', 1))
     limit 1), '{}'::jsonb)
 $$;
-revoke all on function public.my_doctor() from public;
+revoke all on function public.my_doctor() from public, anon;
 grant execute on function public.my_doctor() to authenticated;
