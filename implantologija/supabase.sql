@@ -77,3 +77,17 @@ as $$
 $$;
 revoke all on function public.public_branding() from public;
 grant execute on function public.public_branding() to anon, authenticated;
+
+-- Профил на најавениот доктор (име и улога од Поставки → Најави на доктори).
+-- Докторот го добива само својот ред; останатите поставки остануваат заклучени.
+create or replace function public.my_doctor() returns jsonb
+language sql stable security definer set search_path = public
+as $$
+  select coalesce((
+    select l from public.settings s,
+      jsonb_array_elements(case when jsonb_typeof(s.data->'logins') = 'array' then s.data->'logins' else '[]'::jsonb end) l
+    where s.id = 1 and lower(l->>'u') = lower(split_part(auth.jwt() ->> 'email', '@', 1))
+    limit 1), '{}'::jsonb)
+$$;
+revoke all on function public.my_doctor() from public;
+grant execute on function public.my_doctor() to authenticated;
