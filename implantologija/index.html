@@ -483,7 +483,7 @@ async function save(){
  const isNew=!records.some(r=>r.id===cur.id);
  cur.updated=Date.now();cur.updatedBy=me||'';if(isNew){cur.created=cur.updated;cur.createdBy=me||''}
  log(cur,isNew?'креиран запис':'изменет запис');
- try{await persist(cur);setDirty(false);if(role==='doctor'){toast('Записот е зачуван. Можете да внесете следен пациент.');openRecord(null);return true}$('#formTitle').textContent=cur.pacient;renderHist();toast(db?'Зачувано во базата.':'Зачувано локално на овој уред.');if(!db)renderList();return true}
+ try{await persist(cur);setDirty(false);if(role==='doctor'){const saved=clone(cur);openRecord(null);openReport(saved);toast('Записот е зачуван. Ова е еднократен преглед — по затворање се отвора нов запис.',6000);return true}$('#formTitle').textContent=cur.pacient;renderHist();toast(db?'Зачувано во базата.':'Зачувано локално на овој уред.');if(!db)renderList();return true}
  catch(err){toast('Не е зачувано: '+(err?.message||err?.code||'грешка')+'. Обидете се повторно.');return false}
 }
 [$('#saveBtn1'),$('#saveBtn2')].forEach(b=>b.onclick=save);
@@ -518,7 +518,7 @@ ${mats?`<h3 style="font-size:15px;margin:0 0 8px;color:${B}">Потрошен м
 <div style="font-size:11px;color:#8a97a6;margin-top:18px">Запис ${esc(r.id)} · последна измена ${r.updated?esc(fmtT(r.updated)):'—'}</div>
 </div></div>`}
 let repRec=null;
-function openReport(r){repRec=clone(r);$('#repBox').innerHTML=reportHTML(repRec);$('#mailAsk').classList.remove('on');$('#ovl').classList.add('on')}
+function openReport(r){repRec=clone(r);$('#repBox').innerHTML=reportHTML(repRec);const doc=role==='doctor';[$('#dlRep'),$('#cpRep'),$('#mailRep')].forEach(b=>b.hidden=doc);$('#ovl .mhead h3').textContent=doc?'Внесен запис — преглед':'Извештај за пациент';$('#mailAsk').classList.remove('on');$('#ovl').classList.add('on')}
 function closeRep(){$('#ovl').classList.remove('on')}
 $('#closeRep').onclick=closeRep;$('#ovl').onclick=e=>{if(e.target.id==='ovl')closeRep()};
 const LAT={а:'a',б:'b',в:'v',г:'g',д:'d',ѓ:'gj',е:'e',ж:'zh',з:'z',ѕ:'dz',и:'i',ј:'j',к:'k',л:'l',љ:'lj',м:'m',н:'n',њ:'nj',о:'o',п:'p',р:'r',с:'s',т:'t',ќ:'kj',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',џ:'dzh',ш:'sh'};
