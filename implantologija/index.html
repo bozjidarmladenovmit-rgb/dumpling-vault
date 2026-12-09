@@ -76,6 +76,13 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 @media(max-width:700px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.8em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack td.num{text-align:start}}
 </style>
 <main class="wrap">
+<section class="view" id="v-gate">
+  <div class="empty" style="max-width:520px;margin:40px auto">
+    <h2 style="color:var(--ink);margin-bottom:8px">Добредојдовте</h2>
+    <p style="margin-bottom:18px">Најавете се со вашето корисничко име и лозинка за да внесете нов пациент.</p>
+    <button class="btn pri" id="gateLogin" type="button">Најава</button>
+  </div>
+</section>
 <section class="view on" id="v-list">
   <div class="bar">
     <h2>Пациенти и интервенции</h2>
@@ -264,7 +271,8 @@ details.cat[open] summary{margin-bottom:10px}
   <div class="filters">
     <div class="f"><label for="sFrom">Од датум</label><input type="date" id="sFrom"></div>
     <div class="f"><label for="sTo">До датум</label><input type="date" id="sTo"></div>
-    <div class="f"><label for="sWho">Вработен</label><select id="sWho"><option value="">Сите</option></select></div>
+    <div class="f"><label for="sWho">Вработен (во тимот)</label><select id="sWho"><option value="">Сите</option></select></div>
+    <div class="f"><label for="sBy">Внесено од</label><select id="sBy"><option value="">Сите</option></select></div>
     <div class="f"><label for="sStat">Статус</label><select id="sStat"><option value="">Сите</option><option value="done">Само завршени</option></select></div>
   </div>
   <div class="kpis" id="kpis"></div>
@@ -328,9 +336,9 @@ details.cat[open] summary{margin-bottom:10px}
 </div>
 <datalist id="dlStaff"></datalist><datalist id="dlSys"></datalist>
 <div class="toast" id="toast" role="status"></div>
-<div class="ovl" id="loginOvl" role="dialog" aria-modal="true" aria-label="Најава за администратор">
+<div class="ovl" id="loginOvl" role="dialog" aria-modal="true" aria-label="Најава">
   <div class="modal" style="max-width:420px;margin-top:10vh">
-    <div class="mhead"><h3>Најава за администратор</h3><button class="btn ghost" id="loginClose" type="button" aria-label="Затвори">✕</button></div>
+    <div class="mhead"><h3>Најава</h3><button class="btn ghost" id="loginClose" type="button" aria-label="Затвори">✕</button></div>
     <form id="loginForm" style="padding:16px">
       <div class="f"><label for="lgUser">Корисничко име</label><input id="lgUser" autocomplete="username" autocapitalize="none" required></div>
       <div class="f"><label for="lgPass">Лозинка</label><input id="lgPass" type="password" autocomplete="current-password" required></div>
@@ -370,10 +378,11 @@ const MAT={};CATS.forEach(c=>c.items.forEach(([id,n,u])=>MAT[id]={n,u,cat:c.t}))
 /* ---------- state ---------- */
 let records=[], settings={clinic:'MIT Medical Group',sub:'Имплантологија · евиденција на интервенции и материјали',address:'',emails:'',brand:'#12355b',accent:'#0e9f9a',profs:'',specs:'',ccPatient:false};
 let cur=null, dirty=false, db=null, userNs=null, me=null, names={};
-let role='local'; const subs={}, perUser={}; // role: 'local' | 'admin' | 'doctor'
+let role='local'; const subs={}, perUser={}; // role: 'local' | 'admin' | 'doctor' | 'guest'
 /* Онлајн база (Supabase). Клучот е јавен (publishable); пристапот го чуваат правилата (RLS) во базата. */
 const SB_URL='https://jtcicjjbjjiwwcyxsioc.supabase.co', SB_KEY='sb_publishable_YIvS1QbdjYDMB-MQapBbRg_dB-NhQJu', ADMIN_DOMAIN='mit-implant.local';
-let sb=null, sbAdmin=false;
+let sb=null, sbAdmin=false, myName='';
+const userName=e=>!e?'':e.toLowerCase().endsWith('@'+ADMIN_DOMAIN)?e.slice(0,e.indexOf('@')):e;
 const ROLES=['Професор','Специјализант','Доктор специјалист','Доктор','Анестезиолог','Асистент','Мед. сестра / техничар'];
 const teamOf=r=>r.team?.length?r.team:[{role:'Професор',name:r.profesor||''},{role:'Специјализант',name:r.specijalizant||''}];
 const teamNames=r=>teamOf(r).map(m=>m.name).filter(Boolean);
@@ -396,7 +405,7 @@ function renderList(){
  const q=$('#q').value.trim().toLowerCase(),st=$('#fStatus').value;
  const rows=records.filter(r=>(!st||r.status===st)&&(!q||[r.pacient,...teamNames(r),r.karton,implList(r).join(' ')].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updated||0)-(a.updated||0));
  if(!rows.length){$('#listBox').innerHTML=`<div class="empty">${records.length?'Нема записи за ова пребарување.':'Сè уште нема внесени пациенти. Кликнете „+ Нов пациент“ за првиот запис.'}</div>`;return}
- $('#listBox').innerHTML=`<table class="stack"><thead><tr><th>Датум</th><th>Пациент</th><th>Тим</th><th>Импланти</th><th>Статус</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td style="white-space:nowrap">${esc(fmtD(r.date))}</td><td><b>${esc(r.pacient||'—')}</b>${r.karton?`<br><small style="color:var(--mute)">карт. ${esc(r.karton)}</small>`:''}</td><td>${teamHTML(r)}</td><td class="fdis">${esc(implList(r).join(', ')||'—')}</td><td><span class="pill ${r.status==='done'?'done':'draft'}">${r.status==='done'?'Завршено':'Нацрт'}</span></td><td><div class="acts"><button class="btn" data-open="${esc(r.id)}">Отвори</button><button class="btn" data-rep="${esc(r.id)}">Извештај</button><button class="btn acc" data-mail="${esc(r.id)}">Е-пошта</button></div></td></tr>`).join('')}</tbody></table>`;
+ $('#listBox').innerHTML=`<table class="stack"><thead><tr><th>Датум</th><th>Пациент</th><th>Тим</th><th>Импланти</th><th>Статус</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td style="white-space:nowrap">${esc(fmtD(r.date))}</td><td><b>${esc(r.pacient||'—')}</b>${r.karton?`<br><small style="color:var(--mute)">карт. ${esc(r.karton)}</small>`:''}${r.enteredBy?`<br><small style="color:var(--mute)">внел: ${esc(r.enteredBy)}</small>`:''}</td><td>${teamHTML(r)}</td><td class="fdis">${esc(implList(r).join(', ')||'—')}</td><td><span class="pill ${r.status==='done'?'done':'draft'}">${r.status==='done'?'Завршено':'Нацрт'}</span></td><td><div class="acts"><button class="btn" data-open="${esc(r.id)}">Отвори</button><button class="btn" data-rep="${esc(r.id)}">Извештај</button><button class="btn acc" data-mail="${esc(r.id)}">Е-пошта</button></div></td></tr>`).join('')}</tbody></table>`;
 }
 $('#q').oninput=renderList;$('#fStatus').onchange=renderList;
 $('#listBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=records.find(x=>x.id===(b.dataset.open||b.dataset.rep||b.dataset.mail));if(!r)return;if(b.dataset.open){openRecord(r);show('form')}else if(b.dataset.rep)openReport(r);else sendMail(r)};
@@ -481,7 +490,7 @@ async function save(){
  if(cur.dob&&cur.dob>today()){toast('Датумот на раѓање не може да биде во иднина.');$('#i_dob').focus();return false}
  for(const[k,id]of[['followup','#i_ctrl'],['sutureOut','#i_sut']])if(cur[k]&&cur[k]<cur.date){toast(k==='followup'?'Контролниот преглед не може да биде пред интервенцијата.':'Вадењето конци не може да биде пред интервенцијата.');$(id).focus();return false}
  const isNew=!records.some(r=>r.id===cur.id);
- cur.updated=Date.now();cur.updatedBy=me||'';if(isNew){cur.created=cur.updated;cur.createdBy=me||''}
+ cur.updated=Date.now();cur.updatedBy=me||'';if(isNew){cur.created=cur.updated;cur.createdBy=me||'';if(role==='doctor'&&myName)cur.enteredBy=myName}
  log(cur,isNew?'креиран запис':'изменет запис');
  try{await persist(cur);setDirty(false);if(role==='doctor'){const saved=clone(cur);openRecord(null);openReport(saved);toast('Записот е зачуван. Ова е еднократен преглед — по затворање се отвора нов запис.',6000);return true}$('#formTitle').textContent=cur.pacient;renderHist();toast(db?'Зачувано во базата.':'Зачувано локално на овој уред.');if(!db)renderList();return true}
  catch(err){toast('Не е зачувано: '+(err?.message||err?.code||'грешка')+'. Обидете се повторно.');return false}
@@ -515,7 +524,7 @@ ${steps?`<h3 style="font-size:15px;margin:0 0 6px;color:${B}">Тек на инт
 ${mats?`<h3 style="font-size:15px;margin:0 0 8px;color:${B}">Потрошен материјал</h3><table style="border-collapse:collapse;width:100%;margin-bottom:16px"><tr><th ${th}>Материјал</th><th ${th} style="text-align:right;padding:7px 9px;background:#eef3f8;font-size:12px;color:#4a5a6c;border:1px solid #dde4ec">Количина</th><th ${th}>Опис</th></tr>${mats}</table>`:''}
 <table style="border-collapse:collapse;width:100%;margin-bottom:16px">${kv('Терапија и препораки',r.therapy)}${kv('Контролен преглед',fmtD(r.followup))}${kv('Вадење конци',fmtD(r.sutureOut))}${kv('Забелешка / компликации',r.note)}</table>
 <table style="width:100%;margin-top:20px;font-size:13px">${(()=>{const m=teamOf(r).filter(x=>x.name),rows=[];for(let i=0;i<m.length;i+=2)rows.push(`<tr><td style="width:46%;padding-top:34px;border-bottom:1px solid #9aa6b2"></td><td style="width:8%"></td><td style="width:46%;padding-top:34px;border-bottom:1px solid #9aa6b2"></td></tr><tr><td style="padding:4px 0 6px">${esc(m[i].role)}: ${esc(m[i].name)}</td><td></td><td style="padding:4px 0 6px">${m[i+1]?esc(m[i+1].role)+': '+esc(m[i+1].name):''}</td></tr>`);return rows.join('')})()}</table>
-<div style="font-size:11px;color:#8a97a6;margin-top:18px">Запис ${esc(r.id)} · последна измена ${r.updated?esc(fmtT(r.updated)):'—'}</div>
+<div style="font-size:11px;color:#8a97a6;margin-top:18px">Запис ${esc(r.id)}${r.enteredBy?' · внесено од '+esc(r.enteredBy):''} · последна измена ${r.updated?esc(fmtT(r.updated)):'—'}</div>
 </div></div>`}
 let repRec=null;
 function openReport(r){repRec=clone(r);$('#repBox').innerHTML=reportHTML(repRec);const doc=role==='doctor';[$('#dlRep'),$('#cpRep'),$('#mailRep')].forEach(b=>b.hidden=doc);$('#ovl .mhead h3').textContent=doc?'Внесен запис — преглед':'Извештај за пациент';$('#mailAsk').classList.remove('on');$('#ovl').classList.add('on')}
@@ -561,7 +570,7 @@ function reportText(r){
  L.push('');add('Терапија и препораки',r.therapy);add('Контролен преглед',fmtD(r.followup));add('Вадење конци',fmtD(r.sutureOut));add('Забелешка / компликации',r.note);
  return L.join('\n');
 }
-function statsText(){const ag=aggregate(filtered());return (settings.clinic||'MIT Medical Group')+' — потрошувачка на материјал\nПериод: '+(fmtD($('#sFrom').value)||'почеток')+' – '+(fmtD($('#sTo').value)||'денес')+($('#sWho').value?' · '+$('#sWho').value:'')+' · '+filtered().length+' интервенции\n\n'+ag.map(x=>x.n+': '+(+x.qty.toFixed(2))+' '+x.u).join('\n')}
+function statsText(){const ag=aggregate(filtered());return (settings.clinic||'MIT Medical Group')+' — потрошувачка на материјал\nПериод: '+(fmtD($('#sFrom').value)||'почеток')+' – '+(fmtD($('#sTo').value)||'денес')+($('#sWho').value?' · '+$('#sWho').value:'')+($('#sBy').value?' · внесено од '+$('#sBy').value:'')+' · '+filtered().length+' интервенции\n\n'+ag.map(x=>x.n+': '+(+x.qty.toFixed(2))+' '+x.u).join('\n')}
 async function sendMail(r,forced){
  let to=forced?parseMails(forced):parseMails(settings.emails);
  if(!forced&&settings.ccPatient&&r.email)to=[...new Set([...to,...parseMails(r.email)])];
@@ -583,18 +592,19 @@ async function sendMail(r,forced){
 }
 
 /* ---------- consumption ---------- */
-function filtered(){const f=$('#sFrom').value,t=$('#sTo').value,w=$('#sWho').value,s=$('#sStat').value;return records.filter(r=>(!f||(r.date||'')>=f)&&(!t||(r.date||'')<=t)&&(!w||teamNames(r).includes(w))&&(!s||r.status===s))}
+function filtered(){const f=$('#sFrom').value,t=$('#sTo').value,w=$('#sWho').value,by=$('#sBy').value,s=$('#sStat').value;return records.filter(r=>(!f||(r.date||'')>=f)&&(!t||(r.date||'')<=t)&&(!w||teamNames(r).includes(w))&&(!by||r.enteredBy===by)&&(!s||r.status===s))}
 function aggregate(rs){const a={};rs.forEach(r=>{Object.entries(r.mats||{}).forEach(([id,m])=>{if(!m?.on)return;let meta=MAT[id];if(!meta&&id[0]==='c'){const c=(r.custom||[])[+id.slice(1)];if(!c)return;meta={n:c.n,u:c.u,cat:CATS[3].t};id='x:'+c.n+'|'+c.u}const k=a[id]??={...meta,qty:0,cnt:0};k.qty+=parseFloat(String(m.qty).replace(',','.'))||0;k.cnt++})});return Object.values(a).sort((x,y)=>x.cat.localeCompare(y.cat)||y.qty-x.qty)}
 function renderStats(){
  const people=[...new Set(records.flatMap(teamNames))].sort();const sw=$('#sWho'),cv=sw.value;sw.innerHTML='<option value="">Сите</option>'+people.map(p=>`<option ${p===cv?'selected':''}>${esc(p)}</option>`).join('');
+ const ents=[...new Set(records.map(r=>r.enteredBy).filter(Boolean))].sort(),sb2=$('#sBy'),bv=sb2.value;sb2.innerHTML='<option value="">Сите</option>'+ents.map(p=>`<option ${p===bv?'selected':''}>${esc(p)}</option>`).join('');$('#sBy').closest('.f').hidden=!ents.length;
  const rs=filtered(),ag=aggregate(rs),imps=rs.reduce((s,r)=>s+implList(r).length,0),g=ag.filter(x=>['g','cc'].includes(x.u)).reduce((s,x)=>s+x.qty,0),mem=rs.reduce((s,r)=>s+(+(r.mats?.membrane?.on&&parseFloat(r.mats.membrane.qty))||0)+(+(r.mats?.ptfe?.on&&parseFloat(r.mats.ptfe.qty))||0),0);
  $('#kpis').innerHTML=[[rs.length,'интервенции'],[imps,'вградени импланти'],[+g.toFixed(2),'g/cc коскен графт'],[mem,'мембрани']].map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
  const max=Math.max(1,...ag.map(x=>x.cnt));
  $('#aggBox').innerHTML=ag.length?`<table class="stack"><thead><tr><th>Категорија</th><th>Материјал</th><th class="num">Вкупно</th><th class="num">Во интервенции</th><th>Застапеност</th></tr></thead><tbody>${ag.map(x=>`<tr><td>${esc(x.cat.replace(/^\d\.\s*/,''))}</td><td><b>${esc(x.n)}</b></td><td class="num">${esc(+x.qty.toFixed(2))} ${esc(x.u)}</td><td class="num">${x.cnt}</td><td><div class="meter"><i style="width:${(x.cnt/max*100).toFixed(0)}%"></i></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Нема потрошен материјал за избраниот период.</div>';
- $('#perBox').innerHTML=rs.length?`<table class="stack"><thead><tr><th>Датум</th><th>Пациент</th><th>Тим</th><th>Импланти</th><th class="num">Ставки</th></tr></thead><tbody>${rs.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(r=>`<tr><td style="white-space:nowrap">${esc(fmtD(r.date))}</td><td>${esc(r.pacient)}</td><td>${teamHTML(r)}</td><td class="fdis">${esc(implList(r).join(', ')||'—')}</td><td class="num">${Object.values(r.mats||{}).filter(m=>m?.on).length}</td></tr>`).join('')}</tbody></table>`:'';
+ $('#perBox').innerHTML=rs.length?`<table class="stack"><thead><tr><th>Датум</th><th>Пациент</th><th>Тим</th><th>Импланти</th><th class="num">Ставки</th></tr></thead><tbody>${rs.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(r=>`<tr><td style="white-space:nowrap">${esc(fmtD(r.date))}</td><td>${esc(r.pacient)}${r.enteredBy?`<br><small style="color:var(--mute)">внел: ${esc(r.enteredBy)}</small>`:''}</td><td>${teamHTML(r)}</td><td class="fdis">${esc(implList(r).join(', ')||'—')}</td><td class="num">${Object.values(r.mats||{}).filter(m=>m?.on).length}</td></tr>`).join('')}</tbody></table>`:'';
 }
-['#sFrom','#sTo','#sWho','#sStat'].forEach(s=>$(s).onchange=renderStats);
-function statsCSV(){const rs=filtered();const rows=[['Датум','Пациент','Тим','Импланти','Категорија','Материјал','Количина','Единица','Опис']];rs.forEach(r=>{const im=implList(r).join(' ');CATS.forEach(c=>c.items.concat(c.id==='extra'?(r.custom||[]).map((x,i)=>['c'+i,x.n,x.u]):[]).forEach(([id,n,u])=>{const m=r.mats?.[id];if(m?.on)rows.push([fmtD(r.date),r.pacient,teamOf(r).filter(m=>m.name).map(m=>m.role+': '+m.name).join('; '),im,c.t,n,m.qty||'',u,m.note||''])}))});return '﻿'+rows.map(x=>x.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')}
+['#sFrom','#sTo','#sWho','#sBy','#sStat'].forEach(s=>$(s).onchange=renderStats);
+function statsCSV(){const rs=filtered();const rows=[['Датум','Пациент','Внесено од','Тим','Импланти','Категорија','Материјал','Количина','Единица','Опис']];rs.forEach(r=>{const im=implList(r).join(' ');CATS.forEach(c=>c.items.concat(c.id==='extra'?(r.custom||[]).map((x,i)=>['c'+i,x.n,x.u]):[]).forEach(([id,n,u])=>{const m=r.mats?.[id];if(m?.on)rows.push([fmtD(r.date),r.pacient,r.enteredBy||'',teamOf(r).filter(m=>m.name).map(m=>m.role+': '+m.name).join('; '),im,c.t,n,m.qty||'',u,m.note||''])}))});return '﻿'+rows.map(x=>x.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')}
 $('#csvBtn').onclick=()=>download('Potrosuvacka '+today()+'.csv',statsCSV());
 $('#mailStats').onclick=async()=>{const to=parseMails(settings.emails);if(!to.length){toast('Поставете примачи во Поставки → Е-пошта.');return}const mcp=await (window.claude?.use?.('mcp')??null);let why='';if(!mcp&&sb&&sbAdmin){toast('Се испраќа…',30000);why=await sendAuto(to,'Потрошувачка на материјал – '+today(),'<pre style="font-family:Arial,sans-serif;font-size:14px">'+esc(statsText())+'</pre>',[{filename:'Potrosuvacka '+today()+'.csv',content:b64(statsCSV())}]);if(!why){toast('Испратено до: '+to.join(', '));return}}if(!mcp){await download('Potrosuvacka '+today()+'.csv',statsCSV());openMail(to,'Потрошувачка на материјал – '+today(),statsText(),why);return}const ag=aggregate(filtered());const html=`<div style="font-family:Arial,sans-serif"><h2 style="color:${settings.brand}">${esc(settings.clinic)} — потрошувачка на материјал</h2><p>Период: ${esc(fmtD($('#sFrom').value)||'почеток')} – ${esc(fmtD($('#sTo').value)||'денес')}${$('#sWho').value?' · '+esc($('#sWho').value):''} · ${filtered().length} интервенции</p><table style="border-collapse:collapse">${ag.map(x=>`<tr><td style="border:1px solid #ddd;padding:5px 8px">${esc(x.n)}</td><td style="border:1px solid #ddd;padding:5px 8px;text-align:right">${esc(+x.qty.toFixed(2))} ${esc(x.u)}</td></tr>`).join('')}</table></div>`;toast('Се испраќа…',20000);try{await mcp.callTool('Gmail','send_message',{to,subject:'Потрошувачка на материјал – '+today(),htmlBody:html,attachments:[{filename:'Potrosuvacka '+today()+'.csv',mimeType:'text/csv',content:b64(statsCSV())}]},{cache:false});toast('Испратено до: '+to.join(', '))}catch(e){toast('Не е испратено ('+(e?.code||'грешка')+'). Проверете ја Gmail врската.',6000)}};
 
@@ -724,9 +734,10 @@ function build3D(){
 
 /* ---------- улоги: администраторот ги гледа записите (само за читање); докторот само внесува ---------- */
 function setRole(r){
- role=r;const doc=r==='doctor',adm=r==='admin';
- $('#tabForm').hidden=adm;
+ role=r;const guest=r==='guest',doc=r==='doctor'||guest,adm=r==='admin';
+ $('#tabForm').hidden=adm||guest;
  $$('.tabs button').forEach(b=>{if(b.dataset.v!=='form')b.hidden=doc});
+ if(guest){records=[];openRecord(null);show('gate');applyRO();return}
  $('#newBtn').hidden=doc;
  $('#saveBtn1').hidden=$('#saveBtn2').hidden=adm;
  $('#delBtn').hidden=r!=='local';
@@ -741,34 +752,38 @@ function syncRecords(){records=Object.values(perUser).flat();dbStatus('ok',`Ба
  if($('#v-list').classList.contains('on'))renderList();if($('#v-stats').classList.contains('on'))renderStats();
  if(cur&&!dirty){const live=records.find(r=>r.id===cur.id);if(live&&live.updated!==cur.updated){cur=clone(live);cur.custom=cur.custom||[];fillForm()}}}
 
-/* ---------- онлајн база (Supabase): доктор без најава само внесува; администраторот се најавува и гледа сè ---------- */
+/* ---------- онлајн база (Supabase): докторот се најавува и само внесува нов запис; администраторот гледа сè ---------- */
 function bootSB(){
  sb=window.supabase.createClient(SB_URL,SB_KEY);
  $('#authBtn').hidden=false;
  dbStatus('','Поврзување…');
  // повиците кон базата не се чекаат во самиот callback (препорака на Supabase), туку веднаш потоа
- sb.auth.onAuthStateChange((_e,s)=>{setTimeout(()=>applySession(s),0)});
+ sb.auth.onAuthStateChange((e,s)=>{if(e==='TOKEN_REFRESHED'||e==='USER_UPDATED')return;setTimeout(()=>applySession(s),0)});
 }
 async function applySession(session){
- me=session?.user?.id||null;
+ me=session?.user?.id||null;myName=userName(session?.user?.email);
  let admin=false;
  if(session){const{data,error}=await sb.rpc('is_admin');admin=!error&&data===true}
  sbAdmin=admin;
- $('#authBtn').textContent=session?'Одјава':'Најава за администратор';
+ $('#authBtn').textContent=session?'Одјава':'Најава';
  if(admin){setRole('local');show('list');await loadSB()}
- else{records=[];setRole('doctor');loadBranding();dbStatus('ok',session?'Оваа сметка нема администраторски пристап':'Внес на нов пациент')}
+ else if(session){records=[];setRole('doctor');loadBranding();dbStatus('ok',`Доктор: ${myName} · внес на нов пациент`)}
+ else{setDirty(false);setRole('guest');loadBranding();dbStatus('','Не сте најавени')}
 }
-/* заглавје на клиниката за докторите (без најава): само име, поднаслов, адреса и бои */
+/* заглавје на клиниката за докторите: само име, поднаслов, адреса и бои */
 async function loadBranding(){try{const{data,error}=await sb.rpc('public_branding');if(error||!data)return;for(const k of['clinic','sub','address','brand','accent'])if(typeof data[k]==='string'&&data[k])settings[k]=data[k];applyTheme()}catch{}}
 async function loadSB(){
- const[r,s]=await Promise.all([sb.from('records').select('data').order('created_at',{ascending:false}),sb.from('settings').select('data').eq('id',1).maybeSingle()]);
+ let[r,s]=await Promise.all([sb.from('records').select('data,created_email').order('created_at',{ascending:false}),sb.from('settings').select('data').eq('id',1).maybeSingle()]);
+ if(r.error&&/created_email/.test(r.error.message||''))r=await sb.from('records').select('data').order('created_at',{ascending:false});
  if(r.error){dbStatus('off','Грешка во базата: '+r.error.message);return}
- records=r.data.map(x=>x.data);
+ records=r.data.map(x=>{const d=x.data;if(x.created_email)d.enteredBy=userName(x.created_email);return d});
  if(s.data?.data){Object.assign(settings,s.data.data);applyTheme()}
  fillLists();dbStatus('ok',`Администратор · ${records.length} записи`);
  if($('#v-list').classList.contains('on'))renderList();if($('#v-stats').classList.contains('on'))renderStats();if($('#v-settings').classList.contains('on'))fillSettings();
 }
-$('#authBtn').onclick=async()=>{if(!sb)return;const{data:{session}}=await sb.auth.getSession();if(session){await sb.auth.signOut();toast('Одјавени сте.')}else{$('#loginOvl').classList.add('on');$('#lgUser').focus()}};
+const openLogin=()=>{$('#loginOvl').classList.add('on');$('#lgUser').focus()};
+$('#gateLogin').onclick=openLogin;
+$('#authBtn').onclick=async()=>{if(!sb)return;const{data:{session}}=await sb.auth.getSession();if(session){if(dirty&&!confirm('Записот не е зачуван. Да се одјавите и да се изгубат внесените податоци?'))return;await sb.auth.signOut();toast('Одјавени сте.')}else openLogin()};
 $('#loginClose').onclick=()=>$('#loginOvl').classList.remove('on');
 $('#loginForm').onsubmit=async e=>{e.preventDefault();const u=$('#lgUser').value.trim(),p=$('#lgPass').value;const email=u.includes('@')?u:u+'@'+ADMIN_DOMAIN;
  const{error}=await sb.auth.signInWithPassword({email,password:p});$('#lgPass').value='';

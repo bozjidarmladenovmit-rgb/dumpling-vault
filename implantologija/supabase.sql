@@ -1,14 +1,19 @@
 -- MIT Medical Group · Имплантологија — база во Supabase
 -- Залепете го целото во Supabase → SQL Editor → New query → Run.
--- Правила: секој што го отвора линкот (доктор, без најава) може САМО да внесе нов запис.
---          Не може да чита, менува ни брише. Само администраторот (најавен) гледа и менува сè.
+-- Правила: докторот (најавен со своја сметка) може САМО да внесе нов запис.
+--          Не може да чита, менува ни брише. Само администраторот гледа и менува сè.
+--          Без најава нема пристап. Секој запис автоматски памети кој доктор го внел.
 
 create table if not exists public.records (
   id         text primary key,
   data       jsonb not null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  created_by    uuid default auth.uid(),
+  created_email text default (auth.jwt() ->> 'email')
 );
+alter table public.records add column if not exists created_by    uuid default auth.uid();
+alter table public.records add column if not exists created_email text default (auth.jwt() ->> 'email');
 
 create table if not exists public.settings (
   id   int primary key default 1 check (id = 1),
@@ -35,10 +40,12 @@ drop policy if exists "admin update records" on public.records;
 drop policy if exists "admin delete records" on public.records;
 drop policy if exists "admin settings"       on public.settings;
 
--- Внес на нов запис (доктор без најава или администратор); ограничување на големината против злоупотреба
+-- Внес на нов запис само со најава; кој го внел се пишува автоматски и не може да се фалсификува
 create policy "doctors insert new" on public.records
-  for insert to anon, authenticated
-  with check (octet_length(data::text) < 300000);
+  for insert to authenticated
+  with check (octet_length(data::text) < 300000
+              and created_by = auth.uid()
+              and created_email is not distinct from (auth.jwt() ->> 'email'));
 
 create policy "admin read records" on public.records
   for select to authenticated using (public.is_admin());
@@ -51,7 +58,6 @@ create policy "admin settings" on public.settings
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 revoke all on public.records, public.settings, public.admins from anon, authenticated;
-grant insert on public.records to anon;
 grant select, insert, update, delete on public.records  to authenticated;
 grant select, insert, update, delete on public.settings to authenticated;
 
