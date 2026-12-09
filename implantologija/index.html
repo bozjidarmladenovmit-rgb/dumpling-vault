@@ -372,7 +372,7 @@ let records=[], settings={clinic:'MIT Medical Group',sub:'Имплантолог
 let cur=null, dirty=false, db=null, userNs=null, me=null, names={};
 let role='local'; const subs={}, perUser={}; // role: 'local' | 'admin' | 'doctor'
 /* Онлајн база (Supabase). Клучот е јавен (publishable); пристапот го чуваат правилата (RLS) во базата. */
-const SB_URL='', SB_KEY='sb_publishable_YIvS1QbdjYDMB-MQapBbRg_dB-NhQJu', ADMIN_DOMAIN='mit-implant.local';
+const SB_URL='https://jtcicjjbjjiwwcyxsioc.supabase.co', SB_KEY='sb_publishable_YIvS1QbdjYDMB-MQapBbRg_dB-NhQJu', ADMIN_DOMAIN='mit-implant.local';
 let sb=null, sbAdmin=false;
 const ROLES=['Професор','Специјализант','Доктор специјалист','Доктор','Анестезиолог','Асистент','Мед. сестра / техничар'];
 const teamOf=r=>r.team?.length?r.team:[{role:'Професор',name:r.profesor||''},{role:'Специјализант',name:r.specijalizant||''}];
