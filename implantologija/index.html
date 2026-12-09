@@ -99,8 +99,8 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 .f{display:grid;gap:6px;margin-bottom:14px}.f label{font-size:14px;font-weight:600}
 .team{display:grid;gap:2px;max-width:640px}
 .team .f{grid-template-columns:150px minmax(0,1fr);align-items:center}
-.tm{display:grid;grid-template-columns:150px minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-bottom:8px}
-.tm select{font-weight:600}.tm .lead{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap;cursor:pointer}
+.tm{display:grid;grid-template-columns:210px minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.tm select{font-weight:600}.tm.locked select,.tm.locked input[type=text]{background:var(--soft);color:var(--ink);opacity:1;cursor:not-allowed}.tm .lead{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap;cursor:pointer}
 .lg{display:grid;grid-template-columns:170px minmax(0,1fr) 190px auto;gap:8px;align-items:center;margin-bottom:8px}
 .lg .x,.tm .x{min-height:44px;width:44px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-size:18px;color:var(--mute)}
 @media(max-width:560px){.lg{grid-template-columns:minmax(0,1fr) auto}.lg input[data-ln],.lg select{grid-column:1/-1}}
@@ -306,7 +306,7 @@ details.cat[open] summary{margin-bottom:10px}
   </div>
   <div class="sec" id="loginsSec">
     <h3>Најави на доктори</h3>
-    <p class="hint">Корисничкото име е делот пред @ од сметката во Supabase (пр. <b>marko</b> за marko@mit-implant.local). Кога докторот ќе се најави, во секој нов запис е веќе внесен како главен оператор, со името и улогата од оваа табела.</p>
+    <p class="hint">Корисничкото име е делот пред @ од сметката во Supabase (пр. <b>marko</b> за marko@mit-implant.local). Кога доктор ќе се најави, во секој нов запис е главен оператор и тоа не може да го смени. Со улога „Мед. сестра / техничар“ или „Асистент“ тимот и главниот оператор се пополнуваат слободно. За сметка со друга адреса (пр. gmail) внесете ја целата адреса.</p>
     <div id="loginsBox"></div>
     <button class="btn" id="addLogin" type="button">+ Додај доктор</button>
   </div>
@@ -396,7 +396,11 @@ const ROLES=['Професор','Специјализант','Доктор сп�
 const teamOf=r=>r.team?.length?r.team:[{role:'Професор',name:r.profesor||''},{role:'Специјализант',name:r.specijalizant||''}];
 const teamNames=r=>teamOf(r).map(m=>m.name).filter(Boolean);
 const byRole=(r,role)=>teamOf(r).filter(m=>m.role===role&&m.name).map(m=>m.name).join(', ');
-const defTeam=()=>role==='doctor'&&myProfile?.name?[{role:myProfile.role||'Доктор',name:myProfile.name,lead:true},{role:myProfile.role==='Специјализант'?'Професор':'Специјализант',name:''}]:[{role:'Професор',name:'',lead:true},{role:'Специјализант',name:''}];
+/* најавениот доктор е секогаш прв и главен оператор и тоа не може да се смени; сестра / асистент (или некој без профил) го пополнува тимот слободно */
+const LEAD_ROLES=['Професор','Специјализант','Доктор специјалист','Доктор'];
+const leadLocked=()=>role==='doctor'&&!!myProfile?.name&&LEAD_ROLES.includes(myProfile.role||'Доктор');
+function enforceLead(){if(!leadLocked()||!cur)return;const m0={role:myProfile.role||'Доктор',name:myProfile.name,lead:true};cur.team=[m0,...(cur.team||[]).filter((m,i)=>!(i===0||m.name===myProfile.name&&m.lead))].slice(0,8);cur.team.forEach((m,i)=>m.lead=i===0);syncTeam()}
+const defTeam=()=>leadLocked()?[{role:myProfile.role||'Доктор',name:myProfile.name,lead:true},{role:myProfile.role==='Специјализант'?'Професор':'Специјализант',name:''}]:[{role:'Професор',name:'',lead:true},{role:'Специјализант',name:''}];
 const blank=()=>({id:uid(),date:today(),status:'draft',team:defTeam(),profesor:'',specijalizant:'',pacient:'',dob:'',karton:'',phone:'',email:'',anamneza:'',rtg:{cbct:false,opg:false},rtgNote:'',teeth:{},implants:{},steps:{},mats:{},custom:[],therapy:'',followup:'',sutureOut:'',note:'',history:[]});
 
 /* ---------- theme ---------- */
@@ -424,7 +428,8 @@ $('#listBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;const 
 function openRecord(r){clearDraft();cur=r?clone(r):blank();cur.custom=cur.custom||[];cur.team=clone(teamOf(cur));dirty=false;fillForm()}
 function syncTeam(){cur.profesor=byRole(cur,'Професор');cur.specijalizant=byRole(cur,'Специјализант')}
 function renderTeam(){
- $('#teamBox').innerHTML=cur.team.map((m,i)=>`<div class="tm"><select data-tr="${i}" aria-label="Улога ${i+1}">${ROLES.concat(ROLES.includes(m.role)?[]:[m.role]).map(r=>`<option ${r===m.role?'selected':''}>${esc(r)}</option>`).join('')}</select><input type="text" data-tn="${i}" value="${esc(m.name)}" list="dlStaff" autocomplete="off" placeholder="Име и презиме" aria-label="Име ${i+1}"><label class="lead" title="Главен оператор"><input type="radio" name="lead" data-tl="${i}" ${m.lead?'checked':''}>главен</label>${cur.team.length>1?`<button class="x" type="button" data-tx="${i}" aria-label="Отстрани">×</button>`:'<span></span>'}</div>`).join('');
+ enforceLead();const L=leadLocked();
+ $('#teamBox').innerHTML=cur.team.map((m,i)=>{const lk=L&&i===0;return `<div class="tm${lk?' locked':''}"${lk?' title="Најавениот доктор е главен оператор"':''}><select data-tr="${i}" aria-label="Улога ${i+1}"${lk?' disabled':''}>${ROLES.concat(ROLES.includes(m.role)?[]:[m.role]).map(r=>`<option ${r===m.role?'selected':''}>${esc(r)}</option>`).join('')}</select><input type="text" data-tn="${i}" value="${esc(m.name)}" list="dlStaff" autocomplete="off" placeholder="Име и презиме" aria-label="Име ${i+1}"${lk?' readonly':''}><label class="lead" title="Главен оператор"><input type="radio" name="lead" data-tl="${i}" ${m.lead?'checked':''}${L?' disabled':''}>главен</label>${cur.team.length>1&&!lk?`<button class="x" type="button" data-tx="${i}" aria-label="Отстрани">×</button>`:'<span></span>'}</div>`}).join('');
  $('#teamCnt').textContent=`${cur.team.length} учесници во зафатот`+(cur.team.length>=8?' (максимум 8)':'');$('#addDoc').disabled=cur.team.length>=8;
 }
 $('#addDoc').onclick=()=>{if(cur.team.length>=8)return;cur.team.push({role:'Доктор',name:''});renderTeam();setDirty();$(`[data-tn="${cur.team.length-1}"]`).focus()};
@@ -498,7 +503,7 @@ async function persist(r){
  if(db){await db.collection('entries/'+me+'/records').doc(r.id).set(r)}
  else{const i=records.findIndex(x=>x.id===r.id);i>=0?records[i]=r:records.push(r);try{localStorage.setItem('mitimpl',JSON.stringify(records))}catch{}}
 }
-async function save(){
+async function save(){enforceLead();
  if(role==='admin'){toast('Записите ги гледа само администраторот — не можат да се менуваат.');return false}
  syncTeam();
  if(!cur.pacient.trim()){toast('Внесете име на пациентот.');$('#i_pac').focus();return false}
@@ -770,7 +775,7 @@ function setRole(r){
  if(adm&&$('#v-form').classList.contains('on'))show('list');
  applyRO();
 }
-function applyRO(){const ro=role==='admin';$('#v-form').classList.toggle('ro',ro);$$('#v-form input,#v-form select,#v-form textarea').forEach(e=>e.disabled=ro)}
+function applyRO(){const ro=role==='admin';$('#v-form').classList.toggle('ro',ro);$$('#v-form input,#v-form select,#v-form textarea').forEach(e=>e.disabled=ro);if(!ro&&cur)renderTeam()}
 function syncRecords(){records=Object.values(perUser).flat();dbStatus('ok',`База поврзана · ${records.length} записи`);fillLists();
  if($('#v-list').classList.contains('on'))renderList();if($('#v-stats').classList.contains('on'))renderStats();
  if(cur&&!dirty){const live=records.find(r=>r.id===cur.id);if(live&&live.updated!==cur.updated){cur=clone(live);cur.custom=cur.custom||[];fillForm()}}}
@@ -801,8 +806,8 @@ async function loadSB(){
  if(r.error&&/created_email/.test(r.error.message||''))r=await sb.from('records').select('data').order('created_at',{ascending:false});
  if(r.error){dbStatus('off','Грешка во базата: '+r.error.message);return}
  if(s.data?.data){Object.assign(settings,s.data.data);applyTheme()}
- const full=u=>(settings.logins||[]).find(l=>l.u===u)?.name||u;
- records=r.data.map(x=>{const d=x.data;if(x.created_email)d.enteredBy=full(userName(x.created_email));return d});
+ const full=e=>{const u=e.split('@')[0].toLowerCase();return(settings.logins||[]).find(l=>l.u===u)?.name||userName(e)};
+ records=r.data.map(x=>{const d=x.data;if(x.created_email)d.enteredBy=full(x.created_email);return d});
  fillLists();dbStatus('ok',`Администратор · ${records.length} записи`);
  if($('#v-list').classList.contains('on'))renderList();if($('#v-stats').classList.contains('on'))renderStats();if($('#v-settings').classList.contains('on'))fillSettings();
 }
