@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Имплант евиденција</title>
+<meta name="claude:search" content="Клиничка апликација за евиденција на вградени дентални импланти: тим, пациент, дијагностика, 3D ротирачки модел на вилиците со FDI нумерација за обележување на позиции, листа на потрошен материјал со количини и забелешки. Податоците се чуваат во база, се генерира извештај и се испраќа по е-пошта со еден клик; има преглед на потрошувачка по вработен.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, precise — a surgical record that staff fill in quickly.
+   IDEA: the clinic's implant chart / surgical protocol sheet with a typodont on the bench.
+   PICTURE: a rotating 3D typodont (both arches, FDI numbers) on a dark studio ground.
+   COLOUR+TYPE: clinic navy as the field, teal accent for implants, white paper; Manrope + Inter.
+   LAYOUT: brand band + tabs; one calm form column; viewer full width; summaries in tables. */
+:root{color-scheme:light dark;--brand:#12355b;--accent:#0e9f9a;--bg:light-dark(#f3f6f9,#0b1420);--paper:light-dark(#ffffff,#111d2c);--ink:light-dark(#13202f,#e6edf5);--mute:light-dark(#5b6b7d,#93a3b5);--line:light-dark(#dde4ec,#22324a);--soft:light-dark(#eef3f8,#162438);--warn:#c2410c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,Inter,sans-serif;line-height:1.15;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+.btn{min-height:42px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-weight:600;font-size:15px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}.btn.acc{background:var(--accent);border-color:var(--accent);color:#fff}.btn.ghost{background:transparent}.btn.danger{color:var(--warn)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=date],input[type=number],input[type=email],input:not([type]),select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:16px}
+textarea{min-height:84px;resize:vertical}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--brand);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:14px;padding-top:14px;padding-bottom:0;flex-wrap:wrap}
+.mark{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none}
+.brandtxt b{display:block;font:800 19px/1.1 Manrope,sans-serif;letter-spacing:.2px}.brandtxt span{font-size:13px;opacity:.8}
+.dbs{margin-inline-start:auto;font-size:13px;display:flex;align-items:center;gap:8px;opacity:.9}
+.dot{width:9px;height:9px;border-radius:50%;background:#f5b041}.dot.ok{background:#3ddc97}.dot.off{background:#ef6b6b}
+.tabs{display:flex;gap:4px;overflow-x:auto;width:100%;margin-top:12px}
+.tabs button{background:none;border:0;color:#fff;opacity:.72;padding:12px 16px;font-weight:600;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap;min-height:44px}
+.tabs button[aria-selected=true]{opacity:1;border-color:var(--accent);background:rgba(255,255,255,.07);border-radius:8px 8px 0 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#13202f;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw;display:none}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3c-2.5 0-4 2-4 4.5 0 3 1.5 4.5 2 7 .5 2.5 1 6.5 2.6 6.5 1.7 0 1.6-4.5 3.2-4.5h2.4c1.6 0 1.5 4.5 3.2 4.5 1.6 0 2.1-4 2.6-6.5.5-2.5 2-4 2-7C21 5 19.5 3 17 3c-2 0-3 1-5 1S9 3 7 3z"/></svg></div>
+    <div class="brandtxt"><b id="clinicName">MIT Medical Group</b><span id="clinicSub">Имплантологија · евиденција на интервенции и материјали</span></div>
+    <div class="dbs"><span class="dot" id="dbDot"></span><span id="dbTxt">Поврзување со базата…</span></div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-v="list" aria-selected="true">Пациенти</button>
+      <button role="tab" data-v="form" aria-selected="false" id="tabForm">Нов запис</button>
+      <button role="tab" data-v="stats" aria-selected="false">Потрошувачка</button>
+      <button role="tab" data-v="settings" aria-selected="false">Поставки</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+.view{display:none;padding:26px 0 60px}.view.on{display:block}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.bar h2{font-size:30px;margin-inline-end:auto}
+.search{flex:1 1 260px;max-width:420px}
+table{width:100%;border-collapse:collapse;background:var(--paper);border-radius:14px;overflow:hidden}
+th{text-align:start;font-size:13px;color:var(--mute);font-weight:600;padding:12px 14px;background:var(--soft)}
+td{padding:12px 14px;border-top:1px solid var(--line);vertical-align:top;font-size:15px}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.done{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}.pill.draft{background:color-mix(in srgb,#f5b041 22%,transparent);color:#a16207}
+.fdis{font-variant-numeric:tabular-nums;font-weight:600;color:var(--brand)}
+:root[data-theme=dark] .fdis{color:#8fc3ff}
+.acts{display:flex;gap:6px;flex-wrap:wrap}.acts .btn{min-height:36px;padding:5px 11px;font-size:14px}
+.empty{padding:48px 20px;text-align:center;color:var(--mute);background:var(--paper);border-radius:14px;border:1px dashed var(--line)}
+.scroll{overflow-x:auto}
+@media(max-width:700px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.8em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack td.num{text-align:start}}
+</style>
+<main class="wrap">
+<section class="view on" id="v-list">
+  <div class="bar">
+    <h2>Пациенти и интервенции</h2>
+    <input class="search" id="q" placeholder="Барај пациент, професор, специјализант, позиција…" aria-label="Барај">
+    <select id="fStatus" style="width:auto"><option value="">Сите статуси</option><option value="draft">Нацрт</option><option value="done">Завршено</option></select>
+    <button class="btn pri" id="newBtn">+ Нов пациент</button>
+  </div>
+  <div id="listBox"></div>
+</section>
+
+<style>
+.sec{background:var(--paper);border-radius:16px;padding:clamp(16px,2.4vw,28px);margin-bottom:18px;border:1px solid var(--line)}
+.sec h3{font-size:20px;margin-bottom:4px}.sec .hint{color:var(--mute);font-size:14px;margin:0 0 16px}
+.f{display:grid;gap:6px;margin-bottom:14px}.f label{font-size:14px;font-weight:600}
+.team{display:grid;gap:2px;max-width:640px}
+.team .f{grid-template-columns:150px minmax(0,1fr);align-items:center}
+.tm{display:grid;grid-template-columns:150px minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.tm select{font-weight:600}.tm .lead{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);white-space:nowrap;cursor:pointer}
+.tm .x{min-height:44px;width:44px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-size:18px;color:var(--mute)}
+@media(max-width:560px){.team .f{grid-template-columns:1fr}.tm{grid-template-columns:minmax(0,1fr) auto auto}.tm input[type=text]{grid-column:1/-1;grid-row:2}}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 16px}
+.checks{display:flex;gap:12px;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:10px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;cursor:pointer;min-height:52px;flex:1 1 240px;background:var(--paper)}
+.chk:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--paper))}
+.chk b{font-weight:600}.chk small{display:block;color:var(--mute);font-size:13px}
+.formhead{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.formhead h2{font-size:30px;margin-inline-end:auto}
+.dirty{font-size:13px;color:#a16207;display:none}.dirty.on{display:inline}
+</style>
+<section class="view" id="v-form">
+  <div class="formhead">
+    <h2 id="formTitle">Нов запис</h2>
+    <span class="dirty" id="dirty">● Незачувани промени</span>
+    <button class="btn" id="repBtn1">Извештај</button>
+    <button class="btn acc" id="mailBtn1">Испрати на мејл</button>
+    <button class="btn pri" id="saveBtn1">Зачувај</button>
+  </div>
+
+  <div class="sec">
+    <h3>Тим и пациент</h3>
+    <p class="hint">Кој ја изведува интервенцијата и за кој пациент станува збор.</p>
+    <div class="team">
+      <div id="teamBox"></div>
+      <div style="margin:2px 0 14px"><button class="btn" id="addDoc" type="button">+ Додај доктор</button> <small style="color:var(--mute)" id="teamCnt"></small></div>
+      <div class="f"><label for="i_pac">Пациент</label><input id="i_pac" data-f="pacient" autocomplete="off" placeholder="Име и презиме"></div>
+    </div>
+    <div class="grid3" style="margin-top:12px">
+      <div class="f"><label for="i_date">Датум на интервенција</label><input type="date" id="i_date" data-f="date"></div>
+      <div class="f"><label for="i_dob">Датум на раѓање</label><input type="date" id="i_dob" data-f="dob"></div>
+      <div class="f"><label for="i_kart">Број на картон</label><input id="i_kart" data-f="karton"></div>
+      <div class="f"><label for="i_tel">Телефон</label><input id="i_tel" data-f="phone" inputmode="tel"></div>
+      <div class="f"><label for="i_mail">Е-пошта на пациент</label><input type="email" id="i_mail" data-f="email"></div>
+      <div class="f"><label for="i_anam">Анамнеза / ризици</label><input id="i_anam" data-f="anamneza" placeholder="пр. дијабетес, пушач, антикоагуланси"></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h3>Дијагностика при доаѓање</h3>
+    <p class="hint">Со каква снимка доаѓа пациентот (се избира едната или другата).</p>
+    <div class="checks">
+      <label class="chk"><input type="checkbox" id="rtg_cbct"><span><b>3D рентген (CBCT)</b><small>Конусен компјутеризиран томограм</small></span></label>
+      <label class="chk"><input type="checkbox" id="rtg_opg"><span><b>Панорамски рентген (ОПГ)</b><small>Ортопантомограм</small></span></label>
+    </div>
+    <div class="f" style="margin-top:12px"><label for="i_rtgn">Опис / наод од снимката</label><input id="i_rtgn" data-f="rtgNote" placeholder="пр. висина на коска 9 mm, ширина 6 mm, близина до мандибуларен канал…"></div>
+  </div>
+
+<style>
+.viewer{position:relative;height:clamp(380px,56vw,560px);border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#21466f 0%,#0d2034 58%,#08131f 100%);touch-action:none;user-select:none}
+.viewer canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.viewer canvas:active{cursor:grabbing}
+.vtop{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.vtop>*{pointer-events:auto}
+.seg{display:inline-flex;background:rgba(8,19,31,.72);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:3px;backdrop-filter:blur(6px)}
+.seg button{background:none;border:0;color:#cfe0f1;padding:6px 11px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;min-height:34px;white-space:nowrap}
+.seg button.on{background:var(--accent);color:#fff}
+.vbot{position:absolute;left:12px;right:12px;bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;color:#cfe0f1;font-size:13px;pointer-events:none;flex-wrap:wrap}
+.vbot label{pointer-events:auto;display:flex;align-items:center;gap:8px;background:rgba(8,19,31,.72);padding:6px 10px;border-radius:10px}
+.vbot input[type=range]{width:120px;accent-color:var(--accent)}
+.tip{position:absolute;pointer-events:none;background:#fff;color:#0d2034;font-size:13px;font-weight:600;padding:5px 9px;border-radius:8px;transform:translate(-50%,-130%);display:none;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.nogl{position:absolute;inset:0;display:none;place-items:center;color:#cfe0f1;text-align:center;padding:20px}
+.odo{margin-top:16px;display:grid;gap:6px;justify-content:center}
+.odo .row{display:grid;grid-template-columns:repeat(16,minmax(0,44px));gap:4px}
+.odo .row.lo{border-top:2px solid var(--line);padding-top:6px}
+.odo button{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:13px;cursor:pointer;font-variant-numeric:tabular-nums;padding:0}
+.odo button:nth-child(8){margin-inline-end:6px}
+.odo button.implant{background:var(--accent);border-color:var(--accent);color:#fff}
+.odo button.missing{background:var(--soft);color:var(--mute);text-decoration:line-through}
+.odo .cap{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.sel{margin-top:14px;font-size:15px}
+@media(max-width:560px){.odo .row{grid-template-columns:repeat(8,minmax(0,1fr))}.odo button:nth-child(8){margin-inline-end:0}.vbot .hint2{display:none}}
+</style>
+  <div class="sec">
+    <h3>Позиции на импланти</h3>
+    <p class="hint">Повлечи за ротација, скрол или штипни за зум. Клик на заб го обележува како имплант (FDI нумерација). Режимот „Отсутен“ означува заби што недостасуваат.</p>
+    <div class="viewer" id="viewer">
+      <div class="vtop">
+        <div class="seg" id="segMode"><button data-m="implant" class="on">Имплант</button><button data-m="missing">Отсутен заб</button></div>
+        <div class="seg" id="segView"><button data-p="front" class="on">Напред</button><button data-p="upper">Горна</button><button data-p="lower">Долна</button><button data-p="left">Лево</button><button data-p="right">Десно</button></div>
+        <div class="seg"><button id="btnXray" title="Проѕирна гингива">Проѕирно</button><button id="btnSpin">Авто-ротација</button></div>
+      </div>
+      <div class="vbot">
+        <label>Отворање <input type="range" id="sep" min="2" max="30" value="10"></label>
+        <span class="hint2">Пациентот гледа кон вас: неговата десна страна (Q1/Q4) е лево на екранот</span>
+      </div>
+      <div class="tip" id="tip"></div>
+      <div class="nogl" id="nogl">3D приказот не може да се вчита на овој уред. Користете ја шемата подолу.</div>
+    </div>
+    <div class="odo" id="odo" aria-label="Одонтограм"></div>
+    <div class="sel" id="selTxt"></div>
+  </div>
+
+<style>
+.itab td{padding:8px 8px}.itab input{min-height:40px;padding:7px 9px;font-size:15px}
+.itab td:first-child{font:800 18px Manrope,sans-serif;color:var(--accent);white-space:nowrap}
+</style>
+  <div class="sec" id="implSec">
+    <h3>Детали за вградените импланти</h3>
+    <p class="hint">Се пополнува автоматски за секоја обележана позиција.</p>
+    <div id="implBox"></div>
+  </div>
+
+<style>
+.list{display:grid;gap:8px}
+.it{display:grid;grid-template-columns:auto minmax(0,1.4fr) 92px minmax(0,1.2fr);gap:10px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid transparent}
+.it:has(input[type=checkbox]:checked){background:color-mix(in srgb,var(--accent) 7%,var(--paper));border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+.it>label{display:flex;gap:10px;align-items:center;cursor:pointer;grid-column:1/3;min-height:40px;font-size:15px}
+.it .q{display:flex;align-items:center;gap:6px}.it .q input{min-height:38px;padding:6px 8px;text-align:right}
+.it .q span{font-size:13px;color:var(--mute);white-space:nowrap}
+.it .n{min-height:38px;padding:6px 10px;font-size:15px}
+.it.step{grid-template-columns:auto minmax(0,1fr) minmax(0,1.3fr)}
+.it.step>label{grid-column:1/3}
+@media(max-width:700px){.it,.it.step{grid-template-columns:1fr 110px}.it>label,.it.step>label{grid-column:1/-1}.it .n{grid-column:1/-1}.it.step .n{grid-column:1/-1}.it .q{grid-column:2;grid-row:1}.it>label{grid-column:1}}
+details.cat{border-top:1px solid var(--line);padding:12px 0}
+details.cat summary{cursor:pointer;font:700 17px Manrope,sans-serif;list-style:none;display:flex;justify-content:space-between;gap:10px;min-height:36px;align-items:center}
+details.cat summary::-webkit-details-marker{display:none}
+details.cat summary em{font:500 13px Inter,sans-serif;color:var(--mute);font-style:normal}
+details.cat[open] summary{margin-bottom:10px}
+.addrow{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.addrow input{flex:1 1 200px}
+</style>
+  <div class="sec">
+    <h3>Тек на интервенцијата</h3>
+    <p class="hint">Означи што е направено; полето за текст е за дополнителен опис.</p>
+    <div class="list" id="stepBox"></div>
+  </div>
+
+  <div class="sec">
+    <h3>Потрошен материјал</h3>
+    <p class="hint">Секоја ставка: штиклирај, внеси количина и по потреба опис (LOT, тип, големина). Ова е основата за контрола на потрошувачката.</p>
+    <div id="matBox"></div>
+  </div>
+
+  <div class="sec">
+    <h3>Терапија, препораки и статус</h3>
+    <div class="f"><label for="i_ther">Постоперативна терапија и препораки</label><textarea id="i_ther" data-f="therapy" placeholder="пр. Amoxicillin 1 g 2×1 / 7 дена, Ibuprofen 400 mg по потреба, CHX 0,12 % 2× дневно, ладни облоги…"></textarea></div>
+    <div class="grid3">
+      <div class="f"><label for="i_ctrl">Контролен преглед</label><input type="date" id="i_ctrl" data-f="followup"></div>
+      <div class="f"><label for="i_sut">Вадење конци</label><input type="date" id="i_sut" data-f="sutureOut"></div>
+      <div class="f"><label for="i_stat">Статус на записот</label><select id="i_stat" data-f="status"><option value="draft">Нацрт</option><option value="done">Завршено</option></select></div>
+    </div>
+    <div class="f"><label for="i_note">Забелешка / компликации</label><textarea id="i_note" data-f="note"></textarea></div>
+    <div class="bar" style="margin:6px 0 0">
+      <button class="btn danger ghost" id="delBtn">Избриши запис</button>
+      <span style="margin-inline-start:auto"></span>
+      <button class="btn" id="repBtn2">Извештај</button>
+      <button class="btn acc" id="mailBtn2">Испрати на мејл</button>
+      <button class="btn pri" id="saveBtn2">Зачувај</button>
+    </div>
+    <div id="histBox" style="margin-top:16px;font-size:14px;color:var(--mute)"></div>
+  </div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi b{display:block;font:800 clamp(26px,4vw,36px)/1 Manrope,sans-serif;color:var(--brand);font-variant-numeric:tabular-nums}
+:root[data-theme=dark] .kpi b{color:#8fc3ff}
+.kpi span{font-size:14px;color:var(--mute)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px;align-items:end}
+.bar2{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:22px 0 10px}
+.bar2 h3{font-size:20px}
+.meter{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;min-width:60px}.meter i{display:block;height:100%;background:var(--accent)}
+</style>
+<section class="view" id="v-stats">
+  <div class="bar"><h2>Потрошувачка на материјал</h2></div>
+  <div class="filters">
+    <div class="f"><label for="sFrom">Од датум</label><input type="date" id="sFrom"></div>
+    <div class="f"><label for="sTo">До датум</label><input type="date" id="sTo"></div>
+    <div class="f"><label for="sWho">Вработен</label><select id="sWho"><option value="">Сите</option></select></div>
+    <div class="f"><label for="sStat">Статус</label><select id="sStat"><option value="">Сите</option><option value="done">Само завршени</option></select></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="bar2"><h3>Збир по материјал</h3><div class="acts"><button class="btn" id="csvBtn">Преземи CSV</button><button class="btn acc" id="mailStats">Испрати на мејл</button></div></div>
+  <div id="aggBox"></div>
+  <div class="bar2"><h3>По интервенција</h3></div>
+  <div id="perBox"></div>
+</section>
+
+<section class="view" id="v-settings">
+  <div class="bar"><h2>Поставки</h2></div>
+  <div class="sec">
+    <h3>Клиника и бои</h3>
+    <p class="hint">Бојата и името се применуваат во апликацијата и во извештаите. Внесете ги точните HEX бои од логото на клиниката.</p>
+    <div class="grid3">
+      <div class="f"><label for="c_name">Име на клиника</label><input id="c_name" data-s="clinic"></div>
+      <div class="f"><label for="c_sub">Оддел / поднаслов</label><input id="c_sub" data-s="sub"></div>
+      <div class="f"><label for="c_addr">Адреса и телефон (за извештај)</label><input id="c_addr" data-s="address"></div>
+      <div class="f"><label for="c_brand">Основна боја</label><input type="color" id="c_brand" data-s="brand" style="min-height:44px;width:100%"></div>
+      <div class="f"><label for="c_acc">Акцентна боја</label><input type="color" id="c_acc" data-s="accent" style="min-height:44px;width:100%"></div>
+    </div>
+  </div>
+  <div class="sec">
+    <h3>Е-пошта за извоз</h3>
+    <p class="hint">Извештаите се праќаат од поврзаниот Gmail на корисникот до овие адреси (одделени со запирка). Пр. управа, архива, професор.</p>
+    <div class="f"><label for="c_mail">Примачи</label><input id="c_mail" data-s="emails" placeholder="arhiva@klinika.mk, uprava@klinika.mk"></div>
+    <label class="chk" style="max-width:520px"><input type="checkbox" id="c_pm" data-s="ccPatient"><span><b>Испрати копија и до пациентот</b><small>Ако е внесена е-пошта на пациентот</small></span></label>
+  </div>
+  <div class="sec">
+    <h3>Персонал</h3>
+    <p class="hint">Еден по ред — имињата се нудат при пополнување на тимот (до 8 доктори по зафат).</p>
+    <div class="grid3">
+      <div class="f"><label for="c_prof">Професори</label><textarea id="c_prof" data-s="profs" rows="5"></textarea></div>
+      <div class="f"><label for="c_spec">Специјализанти</label><textarea id="c_spec" data-s="specs" rows="5"></textarea></div>
+    </div>
+    <button class="btn pri" id="saveSet">Зачувај поставки</button>
+  </div>
+</section>
+</main>
+
+<style>
+.ovl{position:fixed;inset:0;background:rgba(6,14,24,.6);display:none;z-index:40;overflow:auto;padding:24px 12px}
+.ovl.on{display:block}
+.modal{max-width:860px;margin:0 auto;background:var(--paper);border-radius:16px;overflow:hidden}
+.mhead{display:flex;gap:8px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;background:var(--paper)}
+.mhead h3{margin-inline-end:auto;font-size:18px}
+.rep{background:#fff;color:#13202f;padding:0}
+.mailbox{padding:16px;border-top:1px solid var(--line);display:none}.mailbox.on{display:block}
+</style>
+<div class="ovl" id="ovl" role="dialog" aria-modal="true" aria-label="Извештај">
+  <div class="modal">
+    <div class="mhead"><h3>Извештај за пациент</h3><button class="btn" id="dlRep">Преземи</button><button class="btn" id="cpRep">Копирај</button><button class="btn acc" id="mailRep">Испрати на мејл</button><button class="btn ghost" id="closeRep" aria-label="Затвори">✕</button></div>
+    <div class="mailbox" id="mailAsk"><div class="f"><label for="askMail">На кои адреси да се испрати? (одделени со запирка)</label><input id="askMail" type="email" multiple></div><button class="btn acc" id="askSend">Испрати</button></div>
+    <div class="rep" id="repBox"></div>
+  </div>
+</div>
+<datalist id="dlStaff"></datalist><datalist id="dlSys"></datalist>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtD=s=>s?String(s).split('-').reverse().join('.'):'';
+const fmtT=t=>{const d=new Date(t);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clone=o=>JSON.parse(JSON.stringify(o));
+let toastT;function toast(m,ms=3200){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms)}
+const b64=s=>{const b=new TextEncoder().encode(s);let r='';for(let i=0;i<b.length;i+=8192)r+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(r)};
+
+/* ---------- catalogue ---------- */
+const UQ=[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28], LQ=[48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38];
+const SYSTEMS=['Straumann BLT','Straumann BLX','Straumann TL','Nobel Biocare Active','Nobel Replace','Osstem TS III','Osstem SOI','MegaGen AnyRidge','MegaGen BlueDiamond','Dentium SuperLine','Neodent Helix GM','BioHorizons Tapered','Zimmer TSV','Alpha-Bio NEO','MIS C1','MIS V3','Implantium','Bredent SKY','Camlog Progressive','Astra Tech EV'];
+const STEPS=[['ext','Екстракција во иста сесија'],['immed','Имедијатна имплантација'],['delayed','Одложена имплантација (зараснат гребен)'],['guided','Водена хирургија со шаблон'],['flapless','Flapless пристап'],['flap','Мукопериостален режањ'],['onestage','Еднофазен протокол (healing abutment)'],['twostage','Двофазен протокол (cover screw)'],['sinint','Синус лифт – затворен (кристален)'],['sinext','Синус лифт – отворен (латерален прозорец)'],['gbr','Водена коскена регенерација (GBR)'],['split','Split crest / проширување на гребен'],['socket','Пресервација на алвеола'],['soft','Мекоткивна аугментација'],['load','Имедијатно оптоварување (привремена коронка)'],['suture','Шиење'],['postrtg','Постоперативна контролна снимка']];
+const CATS=[
+ {id:'impl',t:'1. Материјали поврзани директно со имплантот',items:[['fixture','Имплант (fixture)','ком'],['cover','Cover screw','ком'],['heal','Healing abutment','ком'],['abut','Абатмент (стандарден / аголен)','ком'],['mua','Multi-unit абатмент','ком'],['tibase','Ti-base (титаниумска база)','ком'],['transfer','Transfer / impression coping','ком'],['scanbody','Scan body (дигитален отпечаток)','ком'],['analog','Аналог за модел','ком'],['tempcyl','Привремен цилиндар / PEEK','ком'],['tempcrown','Привремена коронка','ком'],['guide','Хируршки шаблон','ком']]},
+ {id:'surg',t:'2. Хируршки потрошен материјал',items:[['gloves','Стерилни ракавици','пар'],['masks','Хируршки маски','ком'],['caps','Хируршки капи','ком'],['gowns','Стерилни мантили','ком'],['gauze','Хируршки компреси и гази','пак.'],['drapes','Стерилни хируршки чаршафи / имплант сет','сет'],['saline','Физиолошки раствор (ладење и испирање)','ml'],['irrig','Иригациска цевка за физиодиспенсер','ком'],['syringe','Игли и шприцеви','ком'],['sutures','Хируршки конци','ком'],['blade','Скалпел / ножеви за еднократна употреба','ком'],['suction','Стерилни аспирациски цевки','ком'],['covers','Заштитни навлаки (светло, микромотор, кабли)','ком'],['disinf','Дезинфекциски средства','ml'],['drills','Свредла (трошење / замена)','ком'],['eyes','Заштитни очила / визир за пациент','ком']]},
+ {id:'anest',t:'3. Анестезија и медикаменти',items:[['ultracain','Ultracain D-S / D-S forte (артикаин)','карп.'],['septanest','Septanest (артикаин)','карп.'],['mepi','Mepivastesin / Scandonest (мепивакаин)','карп.'],['topical','Површински анестетик (гел / спреј)','ком'],['aneedle','Игли за анестезија','ком'],['chx','Хлорхексидин 0,12–0,2 % (антисептик)','ml'],['povid','Повидон-јод (кожа / усни)','ml'],['antib','Антибиотик (пред / постоперативно)','таб.'],['analg','Аналгетик / НСАИЛ','таб.'],['cortic','Кортикостероид (дексаметазон)','амп.'],['hemo','Хемостатик (транексамична к., коскен восок)','ком']]},
+ {id:'extra',t:'4. Дополнителни материјали – зависно од случајот',items:[['xeno','Вештачка коска – ксенографт (пр. Bio-Oss)','g'],['allo','Вештачка коска – алографт','g'],['synth','Синтетска коска (β-TCP / HA)','g'],['auto','Автогена коска (bone scraper)','cc'],['membrane','Колагена ресорптивна мембрана','ком'],['ptfe','Нересорптивна мембрана (d-PTFE / Ti-мрежа)','ком'],['tacks','Пинови / тацкс за мембрана','ком'],['bscrew','Коскени шрафови (tenting / блок)','ком'],['prf','PRF / A-PRF (епрувети)','епр.'],['sponge','Колагенски сунѓер','ком'],['ctg','Сврзно-ткивен графт / колагена матрица','ком'],['sinkit','Сет за синус лифт (балон / остеотоми)','сет'],['hyal','Хијалуронска киселина (гел)','ml'],['xsut','Дополнителни конци','ком']]}
+];
+const MAT={};CATS.forEach(c=>c.items.forEach(([id,n,u])=>MAT[id]={n,u,cat:c.t}));
+
+/* ---------- state ---------- */
+let records=[], settings={clinic:'MIT Medical Group',sub:'Имплантологија · евиденција на интервенции и материјали',address:'',emails:'',brand:'#12355b',accent:'#0e9f9a',profs:'',specs:'',ccPatient:false};
+let cur=null, dirty=false, db=null, userNs=null, me=null, names={};
+const ROLES=['Професор','Специјализант','Доктор специјалист','Доктор','Анестезиолог','Асистент','Мед. сестра / техничар'];
+const teamOf=r=>r.team?.length?r.team:[{role:'Професор',name:r.profesor||''},{role:'Специјализант',name:r.specijalizant||''}];
+const teamNames=r=>teamOf(r).map(m=>m.name).filter(Boolean);
+const byRole=(r,role)=>teamOf(r).filter(m=>m.role===role&&m.name).map(m=>m.name).join(', ');
+const blank=()=>({id:uid(),date:today(),status:'draft',team:[{role:'Професор',name:'',lead:true},{role:'Специјализант',name:''}],profesor:'',specijalizant:'',pacient:'',dob:'',karton:'',phone:'',email:'',anamneza:'',rtg:{cbct:false,opg:false},rtgNote:'',teeth:{},implants:{},steps:{},mats:{},custom:[],therapy:'',followup:'',sutureOut:'',note:'',history:[]});
+
+/* ---------- theme ---------- */
+function applyTheme(){const r=document.documentElement.style;if(/^#[0-9a-f]{6}$/i.test(settings.brand))r.setProperty('--brand',settings.brand);if(/^#[0-9a-f]{6}$/i.test(settings.accent))r.setProperty('--accent',settings.accent);$('#clinicName').textContent=settings.clinic||'MIT Medical Group';$('#clinicSub').textContent=settings.sub||'';if(J)J.recolor()}
+
+/* ---------- views ---------- */
+function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));if(v==='list')renderList();if(v==='stats')renderStats();if(v==='settings')fillSettings();if(v==='form'){if(!cur)openRecord(null);J&&J.resize()}window.scrollTo(0,0)}
+$$('.tabs button').forEach(b=>b.onclick=()=>{if(b.dataset.v==='form'&&!cur)openRecord(null);show(b.dataset.v)});
+$('#newBtn').onclick=()=>{if(dirty&&cur&&!confirmLeave())return;openRecord(null);show('form')};
+function confirmLeave(){toast('Имате незачувани промени — зачувајте пред нов запис.');return false}
+
+/* ---------- list ---------- */
+const teamHTML=r=>teamOf(r).filter(m=>m.name).map(m=>`<div><small style="color:var(--mute)">${esc(m.role)}${m.lead?' ★':''}</small> ${esc(m.name)}</div>`).join('')||'—';
+const implList=r=>Object.keys(r.teeth||{}).filter(k=>r.teeth[k]==='implant').sort((a,b)=>a-b);
+function renderList(){
+ const q=$('#q').value.trim().toLowerCase(),st=$('#fStatus').value;
+ const rows=records.filter(r=>(!st||r.status===st)&&(!q||[r.pacient,...teamNames(r),r.karton,implList(r).join(' ')].join(' ').toLowerCase().includes(q))).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.updated||0)-(a.updated||0));
+ if(!rows.length){$('#listBox').innerHTML=`<div class="empty">${records.length?'Нема записи за ова пребарување.':'Сè уште нема внесени пациенти. Кликнете „+ Нов пациент“ за првиот запис.'}</div>`;return}
+ $('#listBox').innerHTML=`<table class="stack"><thead><tr><th>Датум</th><th>Пациент</th><th>Тим</th><th>Импланти</th><th>Статус</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td style="white-space:nowrap">${esc(fmtD(r.date))}</td><td><b>${esc(r.pacient||'—')}</b>${r.karton?`<br><small style="color:var(--mute)">карт. ${esc(r.karton)}</small>`:''}</td><td>${teamHTML(r)}</td><td class="fdis">${esc(implList(r).join(', ')||'—')}</td><td><span class="pill ${r.status==='done'?'done':'draft'}">${r.status==='done'?'Завршено':'Нацрт'}</span></td><td><div class="acts"><button class="btn" data-open="${esc(r.id)}">Отвори</button><button class="btn" data-rep="${esc(r.id)}">Извештај</button><button class="btn acc" data-mail="${esc(r.id)}">Мејл</button></div></td></tr>`).join('')}</tbody></table>`;
+}
+$('#q').oninput=renderList;$('#fStatus').onchange=renderList;
+$('#listBox').onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=records.find(x=>x.id===(b.dataset.open||b.dataset.rep||b.dataset.mail));if(!r)return;if(b.dataset.open){openRecord(r);show('form')}else if(b.dataset.rep)openReport(r);else sendMail(r)};
+
+/* ---------- form ---------- */
+function openRecord(r){cur=r?clone(r):blank();cur.custom=cur.custom||[];cur.team=clone(teamOf(cur));dirty=false;fillForm()}
+function syncTeam(){cur.profesor=byRole(cur,'Професор');cur.specijalizant=byRole(cur,'Специјализант')}
+function renderTeam(){
+ $('#teamBox').innerHTML=cur.team.map((m,i)=>`<div class="tm"><select data-tr="${i}" aria-label="Улога ${i+1}">${ROLES.concat(ROLES.includes(m.role)?[]:[m.role]).map(r=>`<option ${r===m.role?'selected':''}>${esc(r)}</option>`).join('')}</select><input type="text" data-tn="${i}" value="${esc(m.name)}" list="dlStaff" autocomplete="off" placeholder="Име и презиме" aria-label="Име ${i+1}"><label class="lead" title="Главен оператор"><input type="radio" name="lead" data-tl="${i}" ${m.lead?'checked':''}>главен</label>${cur.team.length>1?`<button class="x" type="button" data-tx="${i}" aria-label="Отстрани">×</button>`:'<span></span>'}</div>`).join('');
+ $('#teamCnt').textContent=`${cur.team.length} учесници во зафатот`+(cur.team.length>=8?' (максимум 8)':'');$('#addDoc').disabled=cur.team.length>=8;
+}
+$('#addDoc').onclick=()=>{if(cur.team.length>=8)return;cur.team.push({role:'Доктор',name:''});renderTeam();setDirty();$(`[data-tn="${cur.team.length-1}"]`).focus()};
+$('#teamBox').addEventListener('input',e=>{const t=e.target;if(t.dataset.tn){cur.team[+t.dataset.tn].name=t.value;syncTeam();setDirty()}});
+$('#teamBox').addEventListener('change',e=>{const t=e.target;if(t.dataset.tr){cur.team[+t.dataset.tr].role=t.value;syncTeam();setDirty()}if(t.dataset.tl){cur.team.forEach((m,i)=>m.lead=i===+t.dataset.tl);setDirty()}});
+$('#teamBox').addEventListener('click',e=>{const b=e.target.closest('[data-tx]');if(!b)return;cur.team.splice(+b.dataset.tx,1);syncTeam();renderTeam();setDirty()});
+function setDirty(v=true){dirty=v;$('#dirty').classList.toggle('on',v)}
+function fillForm(){
+ $('#formTitle').textContent=records.some(r=>r.id===cur.id)?(cur.pacient||'Запис'):'Нов запис';
+ $$('#v-form [data-f]').forEach(el=>el.value=cur[el.dataset.f]??'');
+ renderTeam();
+ $('#rtg_cbct').checked=!!cur.rtg.cbct;$('#rtg_opg').checked=!!cur.rtg.opg;
+ $('#stepBox').innerHTML=STEPS.map(([id,n])=>{const s=cur.steps[id]||{};return `<div class="it step"><label><input type="checkbox" data-st="${id}" ${s.on?'checked':''}>${esc(n)}</label><input class="n" data-stn="${id}" value="${esc(s.note||'')}" placeholder="опис…" aria-label="Опис: ${esc(n)}"></div>`}).join('');
+ $('#matBox').innerHTML=CATS.map(c=>{const n=c.items.filter(([id])=>cur.mats[id]?.on).length;return `<details class="cat" ${c.id!=='extra'||n?'open':''}><summary>${esc(c.t)} <em>${n?n+' означени':''}</em></summary><div class="list">${c.items.map(([id,nm,u])=>matRow(id,nm,u)).join('')}${c.id==='extra'?cur.custom.map((x,i)=>matRow('c'+i,x.n,x.u,true)).join(''):''}</div>${c.id==='extra'?`<div class="addrow"><input id="newMat" placeholder="Друг материјал (име)"><input id="newMatU" placeholder="единица" style="flex:0 1 110px"><button class="btn" id="addMat">Додај</button></div>`:''}</details>`}).join('');
+ renderTeeth();renderHist();setDirty(false);
+}
+function matRow(id,nm,u){const m=cur.mats[id]||{};return `<div class="it"><label><input type="checkbox" data-m="${id}" ${m.on?'checked':''}>${esc(nm)}</label><div class="q"><input type="number" min="0" step="any" inputmode="decimal" data-mq="${id}" value="${esc(m.qty??'')}" aria-label="Количина"><span>${esc(u)}</span></div><input class="n" data-mn="${id}" value="${esc(m.note||'')}" placeholder="опис, LOT, тип…" aria-label="Опис"></div>`}
+$('#v-form').addEventListener('input',e=>{
+ const t=e.target;if(!cur)return;
+ if(t.dataset.f)cur[t.dataset.f]=t.value;
+ else if(t.dataset.stn){(cur.steps[t.dataset.stn]??={}).note=t.value}
+ else if(t.dataset.mq){const m=cur.mats[t.dataset.mq]??={};m.qty=t.value;if(t.value!==''&&+t.value>0&&!m.on){m.on=true;t.closest('.it').querySelector('input[type=checkbox]').checked=true}}
+ else if(t.dataset.mn){(cur.mats[t.dataset.mn]??={}).note=t.value}
+ else if(t.dataset.i){const[f,k]=t.dataset.i.split(':');(cur.implants[f]??={})[k]=t.value;if(k==='d'||k==='l')J&&J.sizeImplant(f,cur.implants[f])}
+ else return;
+ if(t.dataset.f==='pacient')$('#formTitle').textContent=t.value||'Нов запис';
+ setDirty();
+});
+$('#v-form').addEventListener('change',e=>{
+ const t=e.target;if(!cur)return;
+ if(t.id==='rtg_cbct'||t.id==='rtg_opg'){const other=t.id==='rtg_cbct'?'#rtg_opg':'#rtg_cbct';if(t.checked)$(other).checked=false;cur.rtg={cbct:$('#rtg_cbct').checked,opg:$('#rtg_opg').checked};setDirty()}
+ else if(t.dataset.st){(cur.steps[t.dataset.st]??={}).on=t.checked;setDirty()}
+ else if(t.dataset.m){const m=cur.mats[t.dataset.m]??={};m.on=t.checked;const q=t.closest('.it').querySelector('[data-mq]');if(t.checked&&!q.value){q.value=1;m.qty='1'}setDirty()}
+});
+$('#v-form').addEventListener('click',e=>{if(e.target.id!=='addMat')return;const n=$('#newMat').value.trim();if(!n)return;cur.custom.push({n,u:$('#newMatU').value.trim()||'ком'});const id='c'+(cur.custom.length-1);cur.mats[id]={on:true,qty:'1'};setDirty();fillFormKeep()});
+function fillFormKeep(){const d=dirty;fillForm();setDirty(d)}
+
+/* teeth */
+function setTooth(f,state){
+ const prev=cur.teeth[f];if(prev===state||!state)delete cur.teeth[f];else cur.teeth[f]=state;
+ if(cur.teeth[f]!=='implant')delete cur.implants[f];else cur.implants[f]??={sys:'',d:'',l:'',lot:'',torque:'',isq:'',note:''};
+ const n=implList(cur).length,fx=cur.mats.fixture??={};if(!fx.manual){fx.qty=n?String(n):'';fx.on=n>0;const q=$('[data-mq=fixture]'),c=$('[data-m=fixture]');if(q){q.value=fx.qty;c.checked=fx.on}}
+ setDirty();renderTeeth();
+}
+function renderTeeth(){
+ const st=f=>cur.teeth[f]||'';
+ $('#odo').innerHTML=`<div class="cap"><span>Q1 · десно горе</span><span>Q2 · лево горе</span></div><div class="row">${UQ.map(f=>`<button data-t="${f}" class="${st(f)}" aria-pressed="${!!st(f)}">${f}</button>`).join('')}</div><div class="row lo">${LQ.map(f=>`<button data-t="${f}" class="${st(f)}" aria-pressed="${!!st(f)}">${f}</button>`).join('')}</div><div class="cap"><span>Q4 · десно долу</span><span>Q3 · лево долу</span></div>`;
+ const im=implList(cur),ms=Object.keys(cur.teeth).filter(k=>cur.teeth[k]==='missing').sort((a,b)=>a-b);
+ $('#selTxt').innerHTML=`<b>Импланти (${im.length}):</b> <span class="fdis">${esc(im.join(', ')||'—')}</span>${ms.length?` &nbsp;·&nbsp; <b>Отсутни:</b> ${esc(ms.join(', '))}`:''}`;
+ $('#implBox').innerHTML=im.length?`<div class="scroll"><table class="itab stack"><thead><tr><th>Позиција</th><th>Систем / производител</th><th class="num">Ø mm</th><th class="num">Должина mm</th><th>LOT / REF</th><th class="num">Торк Ncm</th><th class="num">ISQ</th><th>Забелешка</th></tr></thead><tbody>${im.map(f=>{const x=cur.implants[f]||{};const inp=(k,w,a)=>`<input data-i="${f}:${k}" value="${esc(x[k]||'')}" ${a||''} style="${w?'min-width:'+w+'px':''}" aria-label="${k} ${f}">`;return `<tr><td>${f}</td><td>${inp('sys',170,'list="dlSys"')}</td><td>${inp('d',64,'inputmode="decimal"')}</td><td>${inp('l',64,'inputmode="decimal"')}</td><td>${inp('lot',110)}</td><td>${inp('torque',60,'inputmode="numeric"')}</td><td>${inp('isq',56,'inputmode="numeric"')}</td><td>${inp('note',140)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty" style="padding:22px">Обележете позиција на 3D моделот или во шемата.</div>';
+ J&&J.sync(cur.teeth,cur.implants);
+}
+$('#odo').onclick=e=>{const b=e.target.closest('[data-t]');if(b)setTooth(b.dataset.t,J?J.mode:'implant')};
+document.addEventListener('input',e=>{if(e.target.dataset.mq==='fixture'&&cur)(cur.mats.fixture??={}).manual=true});
+
+/* history */
+async function nameMap(ids){ids=[...new Set(ids.filter(Boolean))];if(!userNs||!ids.length)return names;try{const ps=await userNs.profiles(ids);for(const id of ids)names[id]=ps?.[id]?.name||names[id]||''}catch{}return names}
+async function renderHist(){const h=(cur.history||[]).slice(-12).reverse();if(!h.length){$('#histBox').textContent='';return}await nameMap(h.map(x=>x.by));$('#histBox').innerHTML='<b>Историја на записот</b><br>'+h.map(x=>`${esc(fmtT(x.t))} — ${esc(x.a)} · ${esc(names[x.by]||'корисник')}`).join('<br>')}
+
+/* save */
+function log(r,a){(r.history??=[]).push({t:Date.now(),by:me||'',a});if(r.history.length>80)r.history=r.history.slice(-80)}
+async function persist(r){
+ r=clone(r);
+ if(db){await db.collection('patients').doc(r.id).set(r)}
+ else{const i=records.findIndex(x=>x.id===r.id);i>=0?records[i]=r:records.push(r);try{localStorage.setItem('mitimpl',JSON.stringify(records))}catch{}}
+}
+async function save(){
+ syncTeam();
+ if(!cur.pacient.trim()){toast('Внесете име на пациентот.');$('#i_pac').focus();return false}
+ const isNew=!records.some(r=>r.id===cur.id);
+ cur.updated=Date.now();cur.updatedBy=me||'';if(isNew){cur.created=cur.updated;cur.createdBy=me||''}
+ log(cur,isNew?'креиран запис':'изменет запис');
+ try{await persist(cur);setDirty(false);$('#formTitle').textContent=cur.pacient;renderHist();toast(db?'Зачувано во базата.':'Зачувано локално на овој уред.');if(!db)renderList();return true}
+ catch(err){toast('Не е зачувано: '+(err?.message||err?.code||'грешка')+'. Обидете се повторно.');return false}
+}
+[$('#saveBtn1'),$('#saveBtn2')].forEach(b=>b.onclick=save);
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='s'&&$('#v-form').classList.contains('on')){e.preventDefault();save()}if(e.key==='Escape')closeRep()});
+[$('#repBtn1'),$('#repBtn2')].forEach(b=>b.onclick=()=>openReport(cur));
+[$('#mailBtn1'),$('#mailBtn2')].forEach(b=>b.onclick=async()=>{if(dirty&&!(await save()))return;sendMail(cur)});
+let delArm=0;$('#delBtn').onclick=async()=>{if(Date.now()-delArm>4000){delArm=Date.now();toast('Кликнете уште еднаш за потврда на бришење.');return}
+ try{if(db)await db.collection('patients').doc(cur.id).delete();else{records=records.filter(r=>r.id!==cur.id);try{localStorage.setItem('mitimpl',JSON.stringify(records))}catch{}}toast('Записот е избришан.');cur=null;show('list')}catch(err){toast('Бришењето не успеа: '+(err?.message||''))}};
+
+/* ---------- report ---------- */
+function reportHTML(r){
+ const B=settings.brand||'#12355b',A=settings.accent||'#0e9f9a',im=implList(r);
+ const th=`style="text-align:left;padding:7px 9px;background:#eef3f8;font-size:12px;color:#4a5a6c;border:1px solid #dde4ec"`,td=`style="padding:7px 9px;border:1px solid #dde4ec;font-size:13px;vertical-align:top"`;
+ const kv=(k,v)=>`<tr><td ${td} width="34%"><b>${esc(k)}</b></td><td ${td}>${esc(v||'—')}</td></tr>`;
+ const cell=f=>{const s=r.teeth?.[f];return `<td style="width:6.25%;text-align:center;padding:6px 0;font-size:12px;font-weight:700;border:1px solid #dde4ec;${s==='implant'?`background:${A};color:#fff`:s==='missing'?'background:#eef1f4;color:#9aa6b2;text-decoration:line-through':'color:#4a5a6c'}">${f}</td>`};
+ const steps=STEPS.filter(([id])=>r.steps?.[id]?.on).map(([id,n])=>`<li>${esc(n)}${r.steps[id].note?` — <i>${esc(r.steps[id].note)}</i>`:''}</li>`).join('');
+ const mats=CATS.map(c=>{const it=c.items.concat(c.id==='extra'?(r.custom||[]).map((x,i)=>['c'+i,x.n,x.u]):[]).filter(([id])=>r.mats?.[id]?.on);if(!it.length)return'';return `<tr><td colspan="3" style="padding:9px 9px 5px;font-weight:700;font-size:13px;color:${B};border:1px solid #dde4ec;background:#f7f9fb">${esc(c.t)}</td></tr>`+it.map(([id,n,u])=>`<tr><td ${td}>${esc(n)}</td><td ${td} align="right" style="padding:7px 9px;border:1px solid #dde4ec;font-size:13px;white-space:nowrap;text-align:right">${esc(r.mats[id].qty||'')} ${esc(u)}</td><td ${td}>${esc(r.mats[id].note||'')}</td></tr>`).join('')}).join('');
+ return `<div style="font-family:Arial,Helvetica,sans-serif;color:#13202f;max-width:820px;margin:0 auto;background:#fff">
+<div style="background:${B};color:#fff;padding:20px 24px"><div style="font-size:20px;font-weight:800">${esc(settings.clinic||'MIT Medical Group')}</div><div style="font-size:13px;opacity:.85">${esc(settings.sub||'')}${settings.address?' · '+esc(settings.address):''}</div></div>
+<div style="padding:20px 24px">
+<h2 style="margin:0 0 4px;font-size:20px">Извештај за имплантолошка интервенција</h2>
+<div style="font-size:13px;color:#5b6b7d;margin-bottom:14px">Датум на интервенција: <b>${esc(fmtD(r.date))}</b> · Статус: ${r.status==='done'?'завршено':'нацрт'}</div>
+<table style="border-collapse:collapse;width:100%;margin-bottom:16px">${teamOf(r).filter(m=>m.name).map(m=>kv(m.role+(m.lead?' (главен оператор)':''),m.name)).join('')}${kv('Пациент',r.pacient)}${kv('Датум на раѓање',fmtD(r.dob))}${kv('Број на картон',r.karton)}${kv('Контакт',[r.phone,r.email].filter(Boolean).join(' · '))}${kv('Анамнеза / ризици',r.anamneza)}${kv('Дијагностика',[r.rtg?.cbct?'3D рентген (CBCT)':'',r.rtg?.opg?'Панорамски рентген (ОПГ)':''].filter(Boolean).join(', ')+(r.rtgNote?' — '+r.rtgNote:''))}</table>
+<h3 style="font-size:15px;margin:0 0 8px;color:${B}">Позиции на импланти (FDI) — вкупно ${im.length}</h3>
+<table style="border-collapse:collapse;width:100%;table-layout:fixed;margin-bottom:6px"><tr>${UQ.map(cell).join('')}</tr><tr>${LQ.map(cell).join('')}</tr></table>
+<div style="font-size:11px;color:#5b6b7d;margin-bottom:14px"><span style="display:inline-block;width:10px;height:10px;background:${A};vertical-align:middle"></span> имплант &nbsp; <s>прецртано</s> — отсутен заб</div>
+${im.length?`<table style="border-collapse:collapse;width:100%;margin-bottom:16px"><tr><th ${th}>Поз.</th><th ${th}>Систем</th><th ${th}>Ø × L (mm)</th><th ${th}>LOT/REF</th><th ${th}>Торк</th><th ${th}>ISQ</th><th ${th}>Забелешка</th></tr>${im.map(f=>{const x=r.implants?.[f]||{};return `<tr><td ${td}><b>${f}</b></td><td ${td}>${esc(x.sys)}</td><td ${td}>${esc([x.d,x.l].filter(Boolean).join(' × '))}</td><td ${td}>${esc(x.lot)}</td><td ${td}>${esc(x.torque?x.torque+' Ncm':'')}</td><td ${td}>${esc(x.isq)}</td><td ${td}>${esc(x.note)}</td></tr>`}).join('')}</table>`:''}
+${steps?`<h3 style="font-size:15px;margin:0 0 6px;color:${B}">Тек на интервенцијата</h3><ul style="margin:0 0 16px;padding-left:20px;font-size:13px;line-height:1.6">${steps}</ul>`:''}
+${mats?`<h3 style="font-size:15px;margin:0 0 8px;color:${B}">Потрошен материјал</h3><table style="border-collapse:collapse;width:100%;margin-bottom:16px"><tr><th ${th}>Материјал</th><th ${th} style="text-align:right;padding:7px 9px;background:#eef3f8;font-size:12px;color:#4a5a6c;border:1px solid #dde4ec">Количина</th><th ${th}>Опис</th></tr>${mats}</table>`:''}
+<table style="border-collapse:collapse;width:100%;margin-bottom:16px">${kv('Терапија и препораки',r.therapy)}${kv('Контролен преглед',fmtD(r.followup))}${kv('Вадење конци',fmtD(r.sutureOut))}${kv('Забелешка / компликации',r.note)}</table>
+<table style="width:100%;margin-top:20px;font-size:13px">${(()=>{const m=teamOf(r).filter(x=>x.name),rows=[];for(let i=0;i<m.length;i+=2)rows.push(`<tr><td style="width:46%;padding-top:34px;border-bottom:1px solid #9aa6b2"></td><td style="width:8%"></td><td style="width:46%;padding-top:34px;border-bottom:1px solid #9aa6b2"></td></tr><tr><td style="padding:4px 0 6px">${esc(m[i].role)}: ${esc(m[i].name)}</td><td></td><td style="padding:4px 0 6px">${m[i+1]?esc(m[i+1].role)+': '+esc(m[i+1].name):''}</td></tr>`);return rows.join('')})()}</table>
+<div style="font-size:11px;color:#8a97a6;margin-top:18px">Запис ${esc(r.id)} · последна измена ${r.updated?esc(fmtT(r.updated)):'—'}</div>
+</div></div>`}
+let repRec=null;
+function openReport(r){repRec=clone(r);$('#repBox').innerHTML=reportHTML(repRec);$('#mailAsk').classList.remove('on');$('#ovl').classList.add('on')}
+function closeRep(){$('#ovl').classList.remove('on')}
+$('#closeRep').onclick=closeRep;$('#ovl').onclick=e=>{if(e.target.id==='ovl')closeRep()};
+const fname=r=>('Izvestaj '+(r.pacient||'pacient')+' '+(r.date||'')).replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
+$('#dlRep').onclick=()=>download(fname(repRec)+'.html',`<!DOCTYPE html><html lang="mk"><head><meta charset="utf-8"><title>${esc(fname(repRec))}</title></head><body style="margin:0;background:#f3f6f9">${reportHTML(repRec)}</body></html>`);
+$('#cpRep').onclick=async()=>{try{await navigator.clipboard.writeText($('#repBox').innerText);toast('Текстот на извештајот е копиран.')}catch{toast('Копирањето не е дозволено во овој прелистувач.')}};
+$('#mailRep').onclick=()=>sendMail(repRec);
+$('#askSend').onclick=()=>{const to=$('#askMail').value;if(pendingMail)pendingMail(to)};
+async function download(name,data){const d=await (window.claude?.use?.('downloads')??null);if(!d){toast('Преземањето не е достапно во овој приказ.');return}try{await d.save({filename:name,data});toast('Фајлот е подготвен.')}catch(e){toast(e?.code==='declined'?'Преземањето е откажано.':'Преземањето не успеа ('+(e?.code||'грешка')+').')}}
+
+/* ---------- e-mail via Gmail connector ---------- */
+let pendingMail=null;
+const parseMails=s=>String(s||'').split(/[,;\s]+/).map(x=>x.trim()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+function csvFor(r){const rows=[['Категорија','Материјал','Количина','Единица','Опис']];CATS.forEach(c=>c.items.concat(c.id==='extra'?(r.custom||[]).map((x,i)=>['c'+i,x.n,x.u]):[]).forEach(([id,n,u])=>{const m=r.mats?.[id];if(m?.on)rows.push([c.t,n,m.qty||'',u,m.note||''])}));return '﻿'+rows.map(x=>x.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n')}
+async function sendMail(r,forced){
+ let to=forced?parseMails(forced):parseMails(settings.emails);
+ if(!forced&&settings.ccPatient&&r.email)to=[...new Set([...to,...parseMails(r.email)])];
+ if(!to.length){openReport(r);$('#mailAsk').classList.add('on');$('#askMail').value=r.email||'';$('#askMail').focus();pendingMail=v=>{if(!parseMails(v).length){toast('Внесете валидна е-пошта.');return}sendMail(r,v)};toast('Внесете примач (или поставете стандардни примачи во Поставки).');return}
+ const mcp=await (window.claude?.use?.('mcp')??null);
+ if(!mcp){toast('Испраќањето по е-пошта не е достапно во овој приказ. Отворете ја апликацијата на claude.ai.');return}
+ toast('Се испраќа…',20000);
+ const subject=`Извештај – имплантологија – ${r.pacient||'пациент'} – ${fmtD(r.date)}`;
+ try{
+  await mcp.callTool('Gmail','send_message',{to,subject,htmlBody:reportHTML(r),attachments:[{filename:fname(r)+' materijali.csv',mimeType:'text/csv',content:b64(csvFor(r))},{filename:fname(r)+'.html',mimeType:'text/html',content:b64('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>'+reportHTML(r)+'</body></html>')}]},{cache:false});
+  toast('Испратено до: '+to.join(', '));$('#mailAsk').classList.remove('on');
+  const live=records.find(x=>x.id===r.id);if(live){const c=clone(live);log(c,'испратен извештај на '+to.join(', '));try{await persist(c);if(cur&&cur.id===c.id&&!dirty){cur.history=c.history;renderHist()}}catch{}}
+ }catch(e){const m={server_not_connected:'Gmail не е поврзан. Додајте го во claude.ai → Settings → Connectors.',needs_reauth:'Gmail треба повторно да се поврзе (claude.ai → Settings → Connectors).',approval_required:'Потребна е ваша дозвола за Gmail — кликнете повторно и дозволете.',not_in_manifest:'Gmail не е дозволен за оваа апликација.',blocked_by_policy:'Испраќањето по Gmail не е достапно за вашата сметка.',selection_required:'Изберете кој Gmail да се користи, па обидете се повторно.'}[e?.code];
+  toast(m||('Пораката можеби не е испратена ('+(e?.code||'грешка')+'). Проверете во Gmail пред повторно праќање.'),7000)}
+}
+
+/* ---------- consumption ---------- */
+function filtered(){const f=$('#sFrom').value,t=$('#sTo').value,w=$('#sWho').value,s=$('#sStat').value;return records.filter(r=>(!f||(r.date||'')>=f)&&(!t||(r.date||'')<=t)&&(!w||teamNames(r).includes(w))&&(!s||r.status===s))}
+function aggregate(rs){const a={};rs.forEach(r=>{Object.entries(r.mats||{}).forEach(([id,m])=>{if(!m?.on)return;let meta=MAT[id];if(!meta&&id[0]==='c'){const c=(r.custom||[])[+id.slice(1)];if(!c)return;meta={n:c.n,u:c.u,cat:CATS[3].t};id='x:'+c.n+'|'+c.u}const k=a[id]??={...meta,qty:0,cnt:0};k.qty+=parseFloat(String(m.qty).replace(',','.'))||0;k.cnt++})});return Object.values(a).sort((x,y)=>x.cat.localeCompare(y.cat)||y.qty-x.qty)}
+function renderStats(){
+ const people=[...new Set(records.flatMap(teamNames))].sort();const sw=$('#sWho'),cv=sw.value;sw.innerHTML='<option value="">Сите</option>'+people.map(p=>`<option ${p===cv?'selected':''}>${esc(p)}</option>`).join('');
+ const rs=filtered(),ag=aggregate(rs),imps=rs.reduce((s,r)=>s+implList(r).length,0),g=ag.filter(x=>['g','cc'].includes(x.u)).reduce((s,x)=>s+x.qty,0),mem=rs.reduce((s,r)=>s+(+(r.mats?.membrane?.on&&parseFloat(r.mats.membrane.qty))||0)+(+(r.mats?.ptfe?.on&&parseFloat(r.mats.ptfe.qty))||0),0);
+ $('#kpis').innerHTML=[[rs.length,'интервенции'],[imps,'вградени импланти'],[+g.toFixed(2),'g/cc коскен графт'],[mem,'мембрани']].map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+ const max=Math.max(1,...ag.map(x=>x.cnt));
+ $('#aggBox').innerHTML=ag.length?`<table class="stack"><thead><tr><th>Категорија</th><th>Материјал</th><th class="num">Вкупно</th><th class="num">Во интервенции</th><th>Застапеност</th></tr></thead><tbody>${ag.map(x=>`<tr><td>${esc(x.cat.replace(/^\d\.\s*/,''))}</td><td><b>${esc(x.n)}</b></td><td class="num">${esc(+x.qty.toFixed(2))} ${esc(x.u)}</td><td class="num">${x.cnt}</td><td><div class="meter"><i style="width:${(x.cnt/max*100).toFixed(0)}%"></i></div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Нема потрошен материјал за избраниот период.</div>';
+ $('#perBox').innerHTML=rs.length?`<table class="stack"><thead><tr><th>Датум</th><th>Пациент</th><th>Тим</th><th>Импланти</th><th class="num">Ставки</th></tr></thead><tbody>${rs.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(r=>`<tr><td style="white-space:nowrap">${esc(fmtD(r.date))}</td><td>${esc(r.pacient)}</td><td>${teamHTML(r)}</td><td class="fdis">${esc(implList(r).join(', ')||'—')}</td><td class="num">${Object.values(r.mats||{}).filter(m=>m?.on).length}</td></tr>`).join('')}</tbody></table>`:'';
+}
+['#sFrom','#sTo','#sWho','#sStat'].forEach(s=>$(s).onchange=renderStats);
+function statsCSV(){const rs=filtered();const rows=[['Датум','Пациент','Тим','Импланти','Категорија','Материјал','Количина','Единица','Опис']];rs.forEach(r=>{const im=implList(r).join(' ');CATS.forEach(c=>c.items.concat(c.id==='extra'?(r.custom||[]).map((x,i)=>['c'+i,x.n,x.u]):[]).forEach(([id,n,u])=>{const m=r.mats?.[id];if(m?.on)rows.push([fmtD(r.date),r.pacient,teamOf(r).filter(m=>m.name).map(m=>m.role+': '+m.name).join('; '),im,c.t,n,m.qty||'',u,m.note||''])}))});return '﻿'+rows.map(x=>x.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')}
+$('#csvBtn').onclick=()=>download('Potrosuvacka '+today()+'.csv',statsCSV());
+$('#mailStats').onclick=async()=>{const to=parseMails(settings.emails);if(!to.length){toast('Поставете примачи во Поставки → Е-пошта.');return}const mcp=await (window.claude?.use?.('mcp')??null);if(!mcp){toast('Е-поштата не е достапна во овој приказ.');return}const ag=aggregate(filtered());const html=`<div style="font-family:Arial,sans-serif"><h2 style="color:${settings.brand}">${esc(settings.clinic)} — потрошувачка на материјал</h2><p>Период: ${esc(fmtD($('#sFrom').value)||'почеток')} – ${esc(fmtD($('#sTo').value)||'денес')}${$('#sWho').value?' · '+esc($('#sWho').value):''} · ${filtered().length} интервенции</p><table style="border-collapse:collapse">${ag.map(x=>`<tr><td style="border:1px solid #ddd;padding:5px 8px">${esc(x.n)}</td><td style="border:1px solid #ddd;padding:5px 8px;text-align:right">${esc(+x.qty.toFixed(2))} ${esc(x.u)}</td></tr>`).join('')}</table></div>`;toast('Се испраќа…',20000);try{await mcp.callTool('Gmail','send_message',{to,subject:'Потрошувачка на материјал – '+today(),htmlBody:html,attachments:[{filename:'Potrosuvacka '+today()+'.csv',mimeType:'text/csv',content:b64(statsCSV())}]},{cache:false});toast('Испратено до: '+to.join(', '))}catch(e){toast('Не е испратено ('+(e?.code||'грешка')+'). Проверете ја Gmail врската.',6000)}};
+
+/* ---------- settings ---------- */
+function fillSettings(){$$('[data-s]').forEach(el=>{const v=settings[el.dataset.s];if(el.type==='checkbox')el.checked=!!v;else el.value=v??''})}
+$('#saveSet').onclick=async()=>{$$('[data-s]').forEach(el=>settings[el.dataset.s]=el.type==='checkbox'?el.checked:el.value);applyTheme();fillLists();try{if(db)await db.doc('config/settings').set(clone(settings));else localStorage.setItem('mitimpl_set',JSON.stringify(settings));toast('Поставките се зачувани.')}catch(e){toast('Поставките не се зачувани: '+(e?.message||e?.code||''))}};
+function fillLists(){const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);const P=[...new Set([...lines(settings.profs),...lines(settings.specs),...records.flatMap(teamNames)])],S=[],Y=[...new Set([...SYSTEMS,...records.flatMap(r=>Object.values(r.implants||{}).map(x=>x.sys)).filter(Boolean)])];$('#dlStaff').innerHTML=P.map(x=>`<option value="${esc(x)}">`).join('');$('#dlSys').innerHTML=Y.map(x=>`<option value="${esc(x)}">`).join('')}
+
+/* ---------- 3D jaw ---------- */
+let J=null;
+function build3D(){
+ const host=$('#viewer');
+ if(!window.THREE){$('#nogl').style.display='grid';return null}
+ let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch{$('#nogl').style.display='grid';return null}
+ renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+ host.prepend(renderer.domElement);
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,1,2000);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x324a66,0.85));
+ const key=new THREE.DirectionalLight(0xffffff,0.95);key.position.set(60,90,140);scene.add(key);
+ const rim=new THREE.DirectionalLight(0x9fd3ff,0.45);rim.position.set(-80,-40,-90);scene.add(rim);
+ const fill=new THREE.DirectionalLight(0xffffff,0.35);fill.position.set(-90,20,60);scene.add(fill);
+ const root=new THREE.Group();scene.add(root);
+ const upper=new THREE.Group(),lower=new THREE.Group(),labels=new THREE.Group();root.add(upper,lower,labels);
+ lower.scale.y=-1;
+
+ const TD={U:[[8.6,10.5,7,13,1],[6.6,9,6,13,1],[7.6,10,8,17,1],[7,8.5,9,14,2],[6.6,8,9,14,1],[10.2,7.5,11,13,3],[9.2,7,11,12,3],[8.6,6.5,10,11,3]],L:[[5.2,9,6,12.5,1],[5.8,9.5,6.2,14,1],[6.8,11,7.5,16,1],[7,8.5,7.5,14,1],[7.1,8,8,14.5,1],[11,7.5,10.5,14,2],[10.4,7,10,13,2],[10,7,9.5,11,2]]};
+ const KIND=['i','i','c','p','p','m','m','m'];
+ function mkArch(k,D){const xs=[],zs=[],ss=[];let s=0,px=0,pz=D;for(let x=0;x<=48;x+=0.05){const z=D-k*x*x;s+=Math.hypot(x-px,z-pz);px=x;pz=z;xs.push(x);zs.push(z);ss.push(s)}
+  const idx=s0=>{let lo=1,hi=ss.length-1;while(lo<hi){const m=(lo+hi)>>1;ss[m]<s0?lo=m+1:hi=m}return lo};
+  return{at(sv){const sg=sv<0?-1:1,s0=Math.abs(sv),i=idx(s0),a=Math.min(1,Math.max(0,(s0-ss[i-1])/((ss[i]-ss[i-1])||1)));const x=xs[i-1]+a*(xs[i]-xs[i-1]),z=zs[i-1]+a*(zs[i]-zs[i-1]);let tx=xs[i]-xs[i-1],tz=zs[i]-zs[i-1];const L=Math.hypot(tx,tz)||1;tx/=L;tz/=L;return{x:x*sg,z,nx:-sg*tz,nz:tx}},
+   sOfX(x){x=Math.min(48,Math.abs(x));const i=Math.min(xs.length-1,Math.round(x/0.05));return ss[i]}}}
+ const ARCH={U:mkArch(0.046,22),L:mkArch(0.056,19.5)};
+ const shade=v=>Math.sign(v)*Math.pow(Math.abs(v),0.62);
+ function crownGeo(kind,w,h,d){const g=new THREE.SphereGeometry(1,30,22),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){let x=shade(p.getX(i)),y=p.getY(i),z=shade(p.getZ(i));y=Math.sign(y)*Math.pow(Math.abs(y),kind==='m'||kind==='p'?0.5:0.75);const t=(1-y)/2;
+   if(kind==='i'){z*=1-0.68*t*t;x*=1+0.06*t}
+   if(kind==='c'){z*=1-0.38*t*t;x*=1-0.5*Math.pow(t,2.4)}
+   const cerv=Math.pow(1-t,3);x*=1-0.16*cerv;z*=1-0.12*cerv;
+   let Y=y*h/2+h/2;
+   if((kind==='m'||kind==='p')&&t>0.6){const w4=Math.pow((t-0.6)/0.4,2);const bump=kind==='m'?(0.5-0.5*Math.cos(2*Math.PI*x))*(0.5-0.5*Math.cos(2*Math.PI*z)):(0.5-0.5*Math.cos(2*Math.PI*z))*(1-0.4*x*x);Y-=1.3*bump*w4}
+   if(kind==='c'&&t>0.7)Y-=1.2*Math.pow((t-0.7)/0.3,2)*(1-x*x*3>0?1-x*x*3:0);
+   p.setXYZ(i,x*w/2,Y,z*d/2)}
+  g.computeVertexNormals();return g}
+ const rootMat=new THREE.MeshStandardMaterial({color:0xe9dcc0,roughness:.6});
+ const tiMat=new THREE.MeshStandardMaterial({color:0xc4ccd6,metalness:.55,roughness:.28,emissive:0x0b1a2a,emissiveIntensity:.2});
+ function implantMesh(){const g=new THREE.Group();const L=10,r=2;
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(r*0.72,r,L,28),tiMat);body.position.y=L/2;g.add(body);
+  const tg=new THREE.TorusGeometry(1,0.2,6,28);for(let y=0.9;y<L-0.6;y+=0.85){const rr=r-(r*0.28)*(y/L)+0.08;const th=new THREE.Mesh(tg,tiMat);th.rotation.x=Math.PI/2;th.scale.set(rr,rr,1);th.position.y=y;g.add(th)}
+  const apex=new THREE.Mesh(new THREE.SphereGeometry(r*0.72,20,10,0,Math.PI*2,0,Math.PI/2),tiMat);apex.position.y=L;g.add(apex);
+  const ab=new THREE.Mesh(new THREE.CylinderGeometry(r*0.95,r*0.7,4.2,24),new THREE.MeshStandardMaterial({color:0xd9b56a,metalness:.6,roughness:.3}));ab.position.y=-2.1;g.add(ab);
+  return g}
+ const teeth={};const pickables=[];
+ const accent=()=>new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#0e9f9a');
+ function labelTex(txt,on){const c=document.createElement('canvas');c.width=128;c.height=72;const x=c.getContext('2d');x.fillStyle=on?'#'+accent().getHexString():'rgba(10,25,40,.78)';x.beginPath();x.roundRect?x.roundRect(14,10,100,52,26):x.rect(14,10,100,52);x.fill();x.strokeStyle=on?'#fff':'rgba(255,255,255,.35)';x.lineWidth=3;x.stroke();x.fillStyle='#fff';x.font='800 34px Manrope, Inter, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(txt,64,38);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
+ function buildJaw(J,grp){const arch=ARCH[J],quads=J==='U'?[[1,-1],[2,1]]:[[4,-1],[3,1]];const bounds=[];let cum=0;TD[J].forEach(([w])=>{bounds.push([cum,cum+w]);cum+=w+0.15});
+  for(const[q,sg]of quads){let c=0;TD[J].forEach(([w,h,d,rl,nr],i)=>{const s=sg*(c+w/2);c+=w+0.15;const p=arch.at(s),f=String(q*10+i+1);
+   const g=new THREE.Group();g.position.set(p.x,0,p.z);g.rotation.y=Math.atan2(p.nx,p.nz);
+   const mat=new THREE.MeshPhysicalMaterial({color:0xf6f1e6,roughness:.32,clearcoat:.55,clearcoatRoughness:.3,transparent:true,opacity:1});
+   const crown=new THREE.Mesh(crownGeo(KIND[i],w,h,d),mat);crown.userData.fdi=f;g.add(crown);pickables.push(crown);
+   const roots=new THREE.Group();const offs=nr===1?[[0,0]]:nr===2?[[-w*.24,0],[w*.24,0]]:[[-w*.24,d*.18],[w*.24,d*.18],[0,-d*.24]];const rr=nr===1?Math.min(w,d)*0.3:Math.min(w,d)*0.19;
+   offs.forEach(([ox,oz])=>{const rm=new THREE.Mesh(new THREE.ConeGeometry(rr,rl,16),rootMat);rm.position.set(ox,h+rl/2-0.6,oz);roots.add(rm)});g.add(roots);
+   const imp=implantMesh();imp.position.y=h-0.4;imp.visible=false;imp.traverse(o=>{if(o.isMesh){o.userData.fdi=f;pickables.push(o)}});g.add(imp);
+   grp.add(g);
+   const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTex(f,false),depthTest:false,transparent:true}));lab.scale.set(6.4,3.6,1);lab.renderOrder=5;labels.add(lab);
+   teeth[f]={g,crown,roots,imp,mat,lab,J,h,base:{x:p.x+p.nx*(d/2+6.5),z:p.z+p.nz*(d/2+6.5)},state:'',hover:false,sel:false};
+  })}
+  // gingiva band, scalloped along cervical line
+  const S=cum+2.2,cen=[];for(let s=-S;s<=S+0.001;s+=0.7)cen.push([s,arch.at(s)]);
+  const hw=s=>4.2+2.6*Math.min(1,Math.abs(s)/38);
+  const outer=cen.map(([s,p])=>new THREE.Vector2(p.x+p.nx*hw(s),-(p.z+p.nz*hw(s)))),inner=cen.map(([s,p])=>new THREE.Vector2(p.x-p.nx*hw(s),-(p.z-p.nz*hw(s)))).reverse();
+  const depth=J==='U'?24:22,bev=2.2;const geo=new THREE.ExtrudeGeometry(new THREE.Shape([...outer,...inner]),{depth,bevelEnabled:true,bevelThickness:bev,bevelSize:bev*0.9,bevelSegments:4,curveSegments:4,steps:1});
+  const pa=geo.attributes.position;const HT=TD[J].map(t=>t[1]);
+  for(let i=0;i<pa.count;i++){const z=pa.getZ(i);if(z>depth/2)continue;const s=arch.sOfX(pa.getX(i));let k=bounds.findIndex(b=>s<=b[1]+0.075);if(k<0)k=7;const [b0,b1]=bounds[k];const fr=Math.min(1,Math.abs((s-(b0+b1)/2)/((b1-b0)/2)));const pap=fr>0.55?1.9*Math.pow((fr-0.55)/0.45,1.5):0;pa.setZ(i,z+HT[k]-1.1-pap)}
+  geo.computeVertexNormals();
+  const gm=new THREE.MeshPhysicalMaterial({color:0xd8737f,roughness:.5,clearcoat:.35,clearcoatRoughness:.4,transparent:true,opacity:1,side:THREE.DoubleSide});
+  const gum=new THREE.Mesh(geo,gm);gum.rotation.x=-Math.PI/2;grp.add(gum);
+  if(J==='U'){const pal=new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(inner.slice().reverse()),{depth:3,bevelEnabled:true,bevelThickness:1.5,bevelSize:1.5,bevelSegments:3}),gm);pal.rotation.x=-Math.PI/2;pal.position.y=depth-3;grp.add(pal)}
+  return gm}
+ const gumU=buildJaw('U',upper),gumL=buildJaw('L',lower);
+ root.position.z=-2;
+
+ let sep=10,mode='implant',rx=0.12,ry=0,trx=0.12,try_=0,dist=175,tdist=175,spin=false,xray=false,showU=true,showL=true,W=1,H=1;
+ const state={teeth:{},implants:{}};
+ function place(){upper.position.y=sep/2;lower.position.y=-sep/2;for(const f in teeth){const t=teeth[f],up=t.J==='U';t.lab.position.set(t.base.x,(up?1:-1)*(sep/2+t.h*0.55),t.base.z)}}
+ function paint(f){const t=teeth[f],s=state.teeth[f]||'',A=accent();
+  t.imp.visible=s==='implant';t.roots.visible=s===''&&!false;
+  if(s==='implant'){t.mat.color.copy(A).lerp(new THREE.Color(0xffffff),0.55);t.mat.opacity=0.32;t.mat.depthWrite=false}
+  else if(s==='missing'){t.mat.color.set(0x9fb2c6);t.mat.opacity=0.12;t.mat.depthWrite=false}
+  else{t.mat.color.set(0xf6f1e6);t.mat.opacity=1;t.mat.depthWrite=true}
+  t.mat.emissive.set(t.hover?A:0x000000);t.mat.emissiveIntensity=t.hover?0.35:0;
+  const on=s==='implant';if(t.sel!==on||t.lab.material.map.__s!==on+'|'+A.getHexString()){t.sel=on;t.lab.material.map.dispose();t.lab.material.map=labelTex(f,on);t.lab.material.map.__s=on+'|'+A.getHexString();t.lab.material.needsUpdate=true}
+  t.lab.visible=(t.J==='U'?showU:showL)}
+ function sizeImplant(f,x){const t=teeth[f];if(!t)return;const d=parseFloat(String(x?.d||'').replace(',','.'))||4,l=parseFloat(String(x?.l||'').replace(',','.'))||10;t.imp.scale.set(Math.min(2,Math.max(.6,d/4)),Math.min(2,Math.max(.5,l/10)),Math.min(2,Math.max(.6,d/4)))}
+ function setXray(v){xray=v;[gumU,gumL].forEach(m=>{m.opacity=v?0.28:1;m.depthWrite=!v});$('#btnXray').classList.toggle('on',v)}
+ const preset={front:[0.12,0,true,true],upper:[-1.32,0,true,false],lower:[1.32,0,false,true],left:[0.1,-1.25,true,true],right:[0.1,1.25,true,true]};
+ function setPreset(p){const[a,b,u,l]=preset[p];trx=a;try_=b;showU=u;showL=l;upper.visible=u;lower.visible=l;for(const f in teeth)paint(f);$$('#segView button').forEach(x=>x.classList.toggle('on',x.dataset.p===p));tdist=p==='front'?175:165}
+ function resize(){W=host.clientWidth;H=host.clientHeight;if(!W||!H)return;renderer.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();tdist=W<520?235:175;}
+ const ro=new ResizeObserver(resize);ro.observe(host);
+ // interaction
+ const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),pts=new Map();let downAt=null,moved=0,pinch0=0,hovered=null;
+ const cv=renderer.domElement;
+ function pick(e){const r=cv.getBoundingClientRect();ptr.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ptr,cam);const hit=ray.intersectObjects(pickables.filter(m=>{let o=m;while(o){if(!o.visible)return false;o=o.parent}return true}),false)[0];return hit?hit.object.userData.fdi:null}
+ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1){downAt={x:e.clientX,y:e.clientY};moved=0}if(pts.size===2){const[a,b]=[...pts.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y)}spin=false;$('#btnSpin').classList.remove('on')});
+ cv.addEventListener('pointermove',e=>{
+  if(pts.has(e.pointerId)){const p=pts.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+   if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0){tdist=Math.min(320,Math.max(80,tdist*pinch0/d));pinch0=d}moved=99;return}
+   moved+=Math.abs(dx)+Math.abs(dy);try_+=dx*0.009;trx=Math.min(1.6,Math.max(-1.6,trx+dy*0.009));$('#tip').style.display='none';return}
+  const f=pick(e);if(f!==hovered){if(hovered&&teeth[hovered]){teeth[hovered].hover=false;paint(hovered)}hovered=f;if(f){teeth[f].hover=true;paint(f)}}
+  const tip=$('#tip');if(f){const r=host.getBoundingClientRect(),s=state.teeth[f];tip.textContent=`Заб ${f} · ${s==='implant'?'имплант — клик за отстранување':s==='missing'?'отсутен':'клик: '+(mode==='implant'?'имплант':'отсутен')}`;tip.style.left=(e.clientX-r.left)+'px';tip.style.top=(e.clientY-r.top)+'px';tip.style.display='block';cv.style.cursor='pointer'}else{tip.style.display='none';cv.style.cursor=''}});
+ const up=e=>{if(pts.size===1&&downAt&&moved<6){const f=pick(e);if(f)setTooth(f,mode)}pts.delete(e.pointerId);if(pts.size<2)pinch0=0};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>pts.delete(e.pointerId));
+ cv.addEventListener('pointerleave',()=>{$('#tip').style.display='none';if(hovered&&teeth[hovered]){teeth[hovered].hover=false;paint(hovered);hovered=null}});
+ cv.addEventListener('wheel',e=>{e.preventDefault();tdist=Math.min(320,Math.max(80,tdist*(1+e.deltaY*0.0012)))},{passive:false});
+ $('#segMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;$$('#segMode button').forEach(x=>x.classList.toggle('on',x===b))};
+ $('#segView').onclick=e=>{const b=e.target.closest('button');if(b)setPreset(b.dataset.p)};
+ $('#btnXray').onclick=()=>setXray(!xray);
+ $('#btnSpin').onclick=()=>{spin=!spin;$('#btnSpin').classList.toggle('on',spin)};
+ $('#sep').oninput=e=>{sep=+e.target.value;place()};
+ place();resize();
+ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ (function loop(){requestAnimationFrame(loop);if(!$('#v-form').classList.contains('on')||document.hidden)return;if(spin&&!RM)try_+=0.004;const k=RM?1:0.14;rx+=(trx-rx)*k;ry+=(try_-ry)*k;dist+=(tdist-dist)*k;root.rotation.set(rx,ry,0);cam.position.set(0,0,dist);cam.lookAt(0,0,0);renderer.render(scene,cam)})();
+ return{get mode(){return mode},resize,sizeImplant,recolor(){for(const f in teeth){teeth[f].lab.material.map.__s='';paint(f)}},sync(t,im){state.teeth=t||{};state.implants=im||{};for(const f in teeth){paint(f);if(state.teeth[f]==='implant')sizeImplant(f,state.implants[f])}}};
+}
+
+/* ---------- boot ---------- */
+function dbStatus(c,t){$('#dbDot').className='dot '+c;$('#dbTxt').textContent=t}
+function loadLocal(){try{records=JSON.parse(localStorage.getItem('mitimpl')||'[]');Object.assign(settings,JSON.parse(localStorage.getItem('mitimpl_set')||'{}'))}catch{}applyTheme();fillLists();renderList()}
+J=build3D();
+renderList();applyTheme();fillLists();
+(async()=>{
+ const use=window.claude?.use;
+ if(!use){dbStatus('off','Локален режим — податоците остануваат само на овој уред');loadLocal();return}
+ let done=false;const timer=setTimeout(()=>{if(!done){dbStatus('off','Базата не одговара — локален режим');loadLocal()}},10000);
+ try{
+  db=await claude.use('db');userNs=await claude.use('user');
+  if(userNs){try{me=await userNs.id()}catch{}}
+  if(!db){clearTimeout(timer);done=true;dbStatus('off','Најавете се за пристап до базата — локален режим');loadLocal();return}
+  db.doc('config/settings').onSnapshot(s=>{if(s.exists){Object.assign(settings,s.data());applyTheme();fillLists();if($('#v-settings').classList.contains('on'))fillSettings()}},()=>{});
+  db.collection('patients').onSnapshot(snap=>{done=true;clearTimeout(timer);records=snap.docs.map(d=>({...d.data(),id:d.data().id||d.id}));dbStatus('ok',`База поврзана · ${records.length} записи`);fillLists();
+   if($('#v-list').classList.contains('on'))renderList();if($('#v-stats').classList.contains('on'))renderStats();
+   if(cur&&!dirty){const live=records.find(r=>r.id===cur.id);if(live&&live.updated!==cur.updated){cur=clone(live);cur.custom=cur.custom||[];fillForm()}}
+  },err=>{done=true;clearTimeout(timer);dbStatus('off','Грешка во базата: '+(err?.code||''));});
+ }catch(e){clearTimeout(timer);dbStatus('off','Базата не е достапна — локален режим');loadLocal()}
+})();
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+}
+</script>
+</body>
+</html>
