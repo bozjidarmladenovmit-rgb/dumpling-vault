@@ -227,7 +227,7 @@ details.cat[open] summary{margin-bottom:10px}
   <div class="sec">
     <h3>4. Клинички преглед</h3>
     <p class="hint">Изберете статус, па кликнете на забот (FDI). Повторен клик со истиот статус го брише. На избраниот заб може да се означат површините.</p>
-    <div class="checks" role="radiogroup" aria-label="Забало"><label class="chk sm"><input type="radio" name="dentit" value="perm">Трајни заби</label><label class="chk sm"><input type="radio" name="dentit" value="mixed">Мешовито (трајни и млечни)</label><label class="chk sm"><input type="radio" name="dentit" value="dec">Млечни заби</label></div>
+    <div class="checks" role="radiogroup" aria-label="Дентиција"><label class="chk sm"><input type="radio" name="dentit" value="perm">Трајна дентиција</label><label class="chk sm"><input type="radio" name="dentit" value="mixed">Мешовита дентиција</label><label class="chk sm"><input type="radio" name="dentit" value="dec">Млечна дентиција</label></div>
     <div class="pal" id="pal"></div>
     <div class="odo" id="odo" aria-label="Одонтограм"></div>
     <div id="tpanel"></div>
@@ -409,7 +409,7 @@ const RTG=[['pa','Ретроалвеоларна (периапикална) сн
 const PSR=['','0','1','2','3','4','0*','1*','2*','3*','4*'], SEXT=['С1 (17–14)','С2 (13–23)','С3 (24–27)','С6 (47–44)','С5 (43–33)','С4 (34–37)'];
 const COLDT=['','позитивен','негативен','пролонгиран'], PM=['','+','−'], MOB=['','0','I','II','III'];
 const AN_AGENT=['','артикаин со адреналин','лидокаин','мепивакаин (без вазоконстриктор)','површински анестетик','друго'];
-const AN_TECH=[['inf','инфилтрациска'],['block','спроводна'],['intralig','интралигаментарна'],['intrapulp','интрапулпарна'],['topical','површинска']];
+const AN_TECH=[['inf','инфилтративна'],['block','спроводна'],['intralig','интралигаментарна'],['intrapulp','интрапулпарна'],['topical','површинска']];
 
 /* интервенции: [клуч, ознака, вид, опции]; вид: s = избор, m = повеќе, t = текст, n = број, d = датум, surf = површини */
 const TX={
@@ -420,37 +420,37 @@ const TX={
   ['surf','Површини','surf'],
   ['iso','Изолација','s',['','кофердам','релативна (памучни ролни, аспиратор)']],
   ['liner','Подлога / лајнер','s',['','без подлога','калциум хидроксид','гласјономерен цемент','MTA / Biodentine']],
-  ['adh','Адхезивен систем','s',['','тотал-ечинг (etch & rinse)','селф-ечинг','универзален адхезив']],
-  ['mat','Материјал за реставрација','s',['','композит','текучки (flow) композит','bulk-fill композит','гласјономерен цемент (ГЈЦ)','смола-модифициран ГЈЦ','компомер','амалгам','привремена пломба']],
+  ['adh','Адхезивен систем','s',['','тотално јеткање (etch & rinse)','самојеткање (self-etch)','универзален адхезив']],
+  ['mat','Материјал за реставрација','s',['','композит','течен (flow) композит','bulk-fill композит','гласјономерен цемент (ГЈЦ)','смола-модифициран ГЈЦ','компомер','амалгам','привремена пломба']],
   ['brand','Производител / назив','t'],['shade','Нијанса (VITA)','t'],
   ['tech','Техника','s',['','слоевита (инкрементална)','bulk-fill']],
-  ['fin','Завршно','m',['матрица и клин','финирање и полирање','проверка на оклузија']]]},
+  ['fin','Завршно','m',['матрица и клин','финална обработка и полирање','проверка на оклузија']]]},
  endo:{t:'Ендодонција',c:'#7c3aed',canals:true,f:[
   ['pulp','Дијагноза на пулпата','s',['','нормална пулпа','реверзибилен пулпитис','симптоматски иреверзибилен пулпитис','асимптоматски иреверзибилен пулпитис','некроза на пулпата','претходно ендодонтски лекуван заб','претходно започната терапија']],
   ['peri','Периапикална дијагноза','s',['','нормални периапикални ткива','симптоматски апикален периодонтитис','асимптоматски апикален периодонтитис','хроничен апикален апсцес','акутен апикален апсцес','кондензирачки остеитис']],
-  ['lesion','Периапикална радиолуценција (mm)','n'],
+  ['lesion','Периапикално разредување (mm)','n'],
   ['kind','Вид на третман','s',['','директно прекривање на пулпата','индиректно прекривање на пулпата','парцијална пулпотомија','пулпотомија','пулпектомија / примарен ендодонтски третман','ендодонтски ретретман','апексификација','регенеративна ендодонција']],
   ['phase','Фаза во оваа посета','m',['трепанација и екстирпација','хемомеханичка обработка','интраканална медикација','обтурација']],
   ['dam','Кофердам','s',['','да','не']],
-  ['sys','Систем за обработка','s',['','рачни K-фајлови / H-фајлови','ротирачки','реципрочни']],
+  ['sys','Систем за обработка','s',['','рачни инструменти (K- / H-фајлови)','ротирачки','реципрочни']],
   ['sysName','Назив на системот','t'],
   ['irr','Иригација','m',['натриум хипохлорит (NaOCl)','EDTA 17 %','хлорхексидин 2 %','физиолошки раствор']],
-  ['naocl','NaOCl концентрација (%)','t'],
+  ['naocl','Концентрација на NaOCl (%)','t'],
   ['act','Активирање на иригансот','s',['','ултразвучно (PUI)','звучно','рачно-динамично','без']],
   ['med','Интраканален медикамент','s',['','калциум хидроксид','друго','без']],
   ['obt','Техника на обтурација','s',['','латерална кондензација','топла вертикална компакција','техника на единечен конус','термопластична (carrier-based)']],
-  ['sealer','Силер','s',['','епоксиден (пр. AH Plus)','биокерамички','друг']],
+  ['sealer','Силер','s',['','на база на епоксидна смола (пр. AH Plus)','биокерамички','друг']],
   ['sealerName','Назив на силерот','t'],
   ['xray','Рендгенски снимки','m',['иницијална','мерна','контролна на мастер конусот','финална']],
   ['temp','Привремено затворање','s',['','Cavit','гласјономерен цемент','друго']],
   ['rec','Препорака за дефинитивна реставрација','s',['','пломба','круна','надоградба и круна']]]},
  perio:{t:'Пародонтологија',c:'#16a34a',f:[
-  ['dx','Дијагноза','s',['','гингивитис','пародонтитис','перимплантен мукозитис','перимплантитис']],
+  ['dx','Дијагноза','s',['','гингивитис','пародонтитис','периимплантен мукозитис','периимплантитис']],
   ['stage','Стадиум (2017)','s',['','стадиум I','стадиум II','стадиум III','стадиум IV']],
   ['grade','Градус (2017)','s',['','градус A','градус B','градус C']],
   ['pli','Плак индекс','t'],['bop','Крварење при сондирање (BOP %)','n'],
-  ['pd','Длабочина на џебови (mm)','t'],['cal','Губиток на припој (CAL, mm)','t'],['recess','Рецесија (mm)','t'],
-  ['furc','Фуркација','s',['','степен I','степен II','степен III']],
+  ['pd','Длабочина на џебови (mm)','t'],['cal','Загуба на клинички припој (CAL, mm)','t'],['recess','Гингивална рецесија (mm)','t'],
+  ['furc','Зафатеност на фуркацијата','s',['','степен I','степен II','степен III']],
   ['mob','Подвижност','s',['','0','I','II','III']],
   ['tx','Третман','m',['отстранување на забен камен (супрагингивално)','субгингивално чистење','длабинско чистење и мазнење на коренот','полирање','упатство за орална хигиена','локална антимикробна терапија','пародонтална хирургија']],
   ['surgKind','Вид на пародонтална хирургија','t']]},
@@ -458,21 +458,21 @@ const TX={
   ['kind','Интервенција','s',['','екстракција','екстракција на импактиран / ретиниран заб','апикотомија (ресекција на врвот на коренот)','инцизија и дренажа на апсцес','цистектомија','биопсија','френектомија']],
   ['ext','Вид на екстракција','s',['','едноставна','хируршка']],
   ['steps','Хируршки чекори','m',['режањ','остеотомија','сепарација на корени']],
-  ['ind','Индикација','s',['','кариес','пародонтална','ортодонтска','фрактура','импакција','друго']],
+  ['ind','Индикација','s',['','кариес','пародонтална болест','ортодонтски причини','фрактура','импакција','друго']],
   ['hemo','Хемостаза','t'],['suture','Шиење (вид на конец)','t'],['sutOut','Вадење конци','d'],
   ['compl','Компликации','m',['интраоперативни','постоперативни','алвеолит (сува алвеола)','ороантрална комуникација']],
   ['complNote','Опис на компликациите','t']]},
  prost:{t:'Протетика',c:'#b45309',f:[
-  ['kind','Вид на изработка','s',['','круна','мост','фасета','инлеј / онлеј / оверлеј','коронка на имплант','тотална протеза','парцијална (скелетирана) протеза','привремена изработка']],
+  ['kind','Вид на изработка','s',['','круна','мост','фасета','инлеј / онлеј / оверлеј','круна на имплант','тотална протеза','парцијална (скелетирана) протеза','привремена изработка']],
   ['phase','Фаза','m',['препарација','отпечаток','регистрација на загриз','проба','цементирање','предавање']],
   ['imp','Отпечаток','s',['','аналоген','дигитален (интраорален скенер)']],
-  ['impMat','Отпечатен материјал','t'],
+  ['impMat','Материјал за отпечаток','t'],
   ['mat','Материјал на изработката','s',['','метал-керамика','цирконија','литиум дисиликат','композит','PMMA (привремено)','акрилат']],
   ['shade','Боја (VITA)','t'],
-  ['cement','Цемент','s',['','гласјономерен','смолест','адхезивен','привремен']],
+  ['cement','Цемент','s',['','гласјономерен','композитен (смолест)','адхезивен','привремен']],
   ['lab','Забелешка за лабораторијата','t']]},
  prev:{t:'Превентива и детска стоматологија',c:'#0891b2',f:[
-  ['tx','Третман','m',['заптивање на фисури (силант)','локална флуоридација (флуориден лак)','упатство за орална хигиена','пломба на млечен заб','пулпотомија на млечен заб','екстракција на млечен заб','челична коронка']],
+  ['tx','Третман','m',['заптивање на фисури (силант)','локална флуоридација (флуориден лак)','упатство за орална хигиена','пломба на млечен заб','пулпотомија на млечен заб','екстракција на млечен заб','конфекциска челична круна']],
   ['dmft','КЕП / кеп индекс','t']]},
  aest:{t:'Естетика',c:'#be185d',f:[
   ['kind','Избелување','s',['','амбулантно','домашно']],
@@ -483,12 +483,12 @@ const TXK=Object.keys(TX);
 const CANALS=['','М','Д','П','В','Л','МВ','МВ2','ДВ','МЛ','ДЛ','друг'], WLM=['','апекслокатор','рендген','комбиниран'];
 
 const CATS=[
- {id:'resto',t:'1. Реставративни материјали',items:[['comp','Композит (шприц / капсула)','ком'],['flow','Текучки (flow) композит','ком'],['bulk','Bulk-fill композит','ком'],['gic','Гласјономерен цемент (ГЈЦ)','капс.'],['rmgic','Смола-модифициран ГЈЦ','капс.'],['adh','Адхезив','дози'],['etch','Гел за јеткање (фосфорна киселина 37 %)','ml'],['caoh','Калциум хидроксид (подлога)','ком'],['mta','MTA / Biodentine','капс.'],['tempf','Привремен материјал','ком'],['matrix','Матрици','ком'],['wedge','Клинови','ком'],['strips','Ленти и дискови за полирање','ком'],['rubber','Гуми за полирање','ком']]},
+ {id:'resto',t:'1. Реставративни материјали',items:[['comp','Композит (шприц / капсула)','ком'],['flow','Течен (flow) композит','ком'],['bulk','Bulk-fill композит','ком'],['gic','Гласјономерен цемент (ГЈЦ)','капс.'],['rmgic','Смола-модифициран ГЈЦ','капс.'],['adh','Адхезив','дози'],['etch','Гел за јеткање (фосфорна киселина 37 %)','ml'],['caoh','Калциум хидроксид (подлога)','ком'],['mta','MTA / Biodentine','капс.'],['tempf','Привремен материјал','ком'],['matrix','Матрици','ком'],['wedge','Клинови','ком'],['strips','Ленти и дискови за полирање','ком'],['rubber','Гуми за полирање','ком']]},
  {id:'endo',t:'2. Ендодонтски материјали',items:[['kfile','K-фајлови','ком'],['hfile','H-фајлови','ком'],['rot','Ротирачки / реципрочни фајлови','ком'],['naocl','Натриум хипохлорит (NaOCl)','ml'],['edta','EDTA 17 %','ml'],['chx2','Хлорхексидин 2 %','ml'],['irneedle','Игли за иригација','ком'],['paper','Папирни поени','ком'],['gp','Гутаперка поени','ком'],['sealer','Силер','дози'],['caohp','Калциум хидроксид паста','ком'],['cavit','Cavit (привремено затворање)','ком']]},
  {id:'iso',t:'3. Изолација',items:[['dam','Кофердам гума','ком'],['clamp','Кофердам клампа','ком'],['cotton','Памучни ролни','ком'],['saliva','Аспиратор за плунка','ком'],['surgasp','Хируршки аспиратор','ком']]},
  {id:'anest',t:'4. Анестезија',items:[['artic','Карпула артикаин','карп.'],['lido','Карпула лидокаин','карп.'],['mepi','Карпула мепивакаин','карп.'],['aneedle','Игли за анестезија','ком'],['topical','Површински анестетик','ком']]},
  {id:'surg',t:'5. Хируршки потрошен материјал',items:[['blade','Скалпели / сечива','ком'],['suture','Хируршки конци','ком'],['gauze','Гази','пак.'],['hemo','Хемостатик (колагенски сунѓер)','ком'],['saline','Физиолошки раствор','ml']]},
- {id:'prost',t:'6. Протетика',items:[['alg','Алгинат','g'],['sil','Силиконски отпечатен материјал','ml'],['tray','Лажици за отпечаток','ком'],['retr','Ретракциски конци','cm'],['tempcr','Материјал за привремени круни','ком'],['cement','Цемент за цементирање','ком']]},
+ {id:'prost',t:'6. Протетика',items:[['alg','Алгинат','g'],['sil','Силиконски материјал за отпечаток','ml'],['tray','Лажици за отпечаток','ком'],['retr','Ретракциски конци','cm'],['tempcr','Материјал за привремени круни','ком'],['cement','Цемент за фиксирање','ком']]},
  {id:'prev',t:'7. Профилакса',items:[['ppaste','Паста за полирање','ком'],['fvarn','Флуориден лак','ком'],['sealant','Силант (за фисури)','ком'],['brush','Четкички','ком']]},
  {id:'prot',t:'8. Заштита',items:[['gloves','Ракавици','пар'],['masks','Маски','ком'],['caps','Капи','ком'],['goggles','Заштитни очила','ком'],['disinf','Дезинфекциони средства','ml']]},
  {id:'extra',t:'9. Друго',items:[]}
@@ -606,7 +606,7 @@ $('#tpanel').addEventListener('click',e=>{if(e.target.closest('[data-tdel]')){de
 
 /* тестови на виталност */
 function renderVit(){
- $('#vitBox').innerHTML=cur.vit.length?`<table class="vt"><thead><tr><th>Заб</th><th>Тест со студ</th><th>EPT</th><th>Перкусија верт.</th><th>Перкусија хор.</th><th>Палпација</th><th>Подвижност</th><th>Џеб (mm)</th><th></th></tr></thead><tbody>${cur.vit.map((v,i)=>{const s=(k,l)=>`<select data-vt="${i}|${k}" aria-label="${k}">${l.map(o=>`<option ${o===(v[k]||'')?'selected':''}>${o}</option>`).join('')}</select>`;return `<tr><td><input data-vt="${i}|t" value="${esc(v.t||'')}" style="width:70px" aria-label="Заб"></td><td>${s('cold',COLDT)}</td><td><input data-vt="${i}|ept" value="${esc(v.ept||'')}" style="width:70px" aria-label="EPT"></td><td>${s('pv',PM)}</td><td>${s('ph',PM)}</td><td>${s('palp',PM)}</td><td>${s('mob',MOB)}</td><td><input data-vt="${i}|pd" value="${esc(v.pd||'')}" style="width:70px" aria-label="Џеб"></td><td><button type="button" class="x" data-vdel="${i}" aria-label="Отстрани">×</button></td></tr>`}).join('')}</tbody></table>`:'<p class="hint" style="margin:0">Нема внесени тестови.</p>';
+ $('#vitBox').innerHTML=cur.vit.length?`<table class="vt"><thead><tr><th>Заб</th><th>Тест со студ</th><th>Електричен тест (EPT)</th><th>Перкусија верт.</th><th>Перкусија хор.</th><th>Палпација</th><th>Подвижност</th><th>Џеб (mm)</th><th></th></tr></thead><tbody>${cur.vit.map((v,i)=>{const s=(k,l)=>`<select data-vt="${i}|${k}" aria-label="${k}">${l.map(o=>`<option ${o===(v[k]||'')?'selected':''}>${o}</option>`).join('')}</select>`;return `<tr><td><input data-vt="${i}|t" value="${esc(v.t||'')}" style="width:70px" aria-label="Заб"></td><td>${s('cold',COLDT)}</td><td><input data-vt="${i}|ept" value="${esc(v.ept||'')}" style="width:70px" aria-label="EPT"></td><td>${s('pv',PM)}</td><td>${s('ph',PM)}</td><td>${s('palp',PM)}</td><td>${s('mob',MOB)}</td><td><input data-vt="${i}|pd" value="${esc(v.pd||'')}" style="width:70px" aria-label="Џеб"></td><td><button type="button" class="x" data-vdel="${i}" aria-label="Отстрани">×</button></td></tr>`}).join('')}</tbody></table>`:'<p class="hint" style="margin:0">Нема внесени тестови.</p>';
 }
 $('#addVit').onclick=()=>{cur.vit.push({t:curTooth||''});renderVit();setDirty()};
 $('#vitBox').addEventListener('input',vitIn);$('#vitBox').addEventListener('change',vitIn);
@@ -624,10 +624,10 @@ function fieldHTML(i,[k,l,kind,o],v){
  return `<div class="f"><label for="${id}">${esc(l)}</label><input id="${id}" ${kind==='n'?'type="number" step="any" inputmode="decimal"':kind==='d'?'type="date"':''} data-xf="${i}|${k}" value="${esc(v||'')}"></div>`;
 }
 function canalHTML(i,x){
- return `<h5>Канали</h5><div class="scroll"><table class="ct"><thead><tr><th>Канал</th><th>Работна должина (mm)</th><th>Референтна точка</th><th>Мерење</th><th>Апикална препарација (ISO)</th><th>Конус</th><th>Последен инструмент</th><th></th></tr></thead><tbody>${x.canals.map((c,j)=>`<tr><td><select data-cn="${i}|${j}|c" aria-label="Канал">${CANALS.map(o=>`<option ${o===(c.c||'')?'selected':''}>${o}</option>`).join('')}</select></td><td><input data-cn="${i}|${j}|wl" value="${esc(c.wl||'')}" inputmode="decimal" style="width:80px" aria-label="Работна должина"></td><td><input data-cn="${i}|${j}|ref" value="${esc(c.ref||'')}" placeholder="пр. МВ кврга" aria-label="Референтна точка"></td><td><select data-cn="${i}|${j}|m" aria-label="Мерење">${WLM.map(o=>`<option ${o===(c.m||'')?'selected':''}>${o}</option>`).join('')}</select></td><td><input data-cn="${i}|${j}|size" value="${esc(c.size||'')}" placeholder="25" style="width:70px" aria-label="ISO"></td><td><input data-cn="${i}|${j}|taper" value="${esc(c.taper||'')}" placeholder="0,06" style="width:70px" aria-label="Конус"></td><td><input data-cn="${i}|${j}|last" value="${esc(c.last||'')}" aria-label="Последен инструмент"></td><td><button type="button" class="x" data-cdel="${i}|${j}" aria-label="Отстрани канал">×</button></td></tr>`).join('')}</tbody></table></div><button type="button" class="btn addcan" data-cadd="${i}" style="margin:8px 0 12px">+ Додај канал</button>`;
+ return `<h5>Канали</h5><div class="scroll"><table class="ct"><thead><tr><th>Канал</th><th>Работна должина (mm)</th><th>Референтна точка</th><th>Мерење</th><th>Апикална препарација (ISO)</th><th>Конус</th><th>Последен инструмент</th><th></th></tr></thead><tbody>${x.canals.map((c,j)=>`<tr><td><select data-cn="${i}|${j}|c" aria-label="Канал">${CANALS.map(o=>`<option ${o===(c.c||'')?'selected':''}>${o}</option>`).join('')}</select></td><td><input data-cn="${i}|${j}|wl" value="${esc(c.wl||'')}" inputmode="decimal" style="width:80px" aria-label="Работна должина"></td><td><input data-cn="${i}|${j}|ref" value="${esc(c.ref||'')}" placeholder="пр. мезиобукална кврга" aria-label="Референтна точка"></td><td><select data-cn="${i}|${j}|m" aria-label="Мерење">${WLM.map(o=>`<option ${o===(c.m||'')?'selected':''}>${o}</option>`).join('')}</select></td><td><input data-cn="${i}|${j}|size" value="${esc(c.size||'')}" placeholder="25" style="width:70px" aria-label="ISO"></td><td><input data-cn="${i}|${j}|taper" value="${esc(c.taper||'')}" placeholder="0,06" style="width:70px" aria-label="Конус"></td><td><input data-cn="${i}|${j}|last" value="${esc(c.last||'')}" aria-label="Последен инструмент"></td><td><button type="button" class="x" data-cdel="${i}|${j}" aria-label="Отстрани канал">×</button></td></tr>`).join('')}</tbody></table></div><button type="button" class="btn addcan" data-cadd="${i}" style="margin:8px 0 12px">+ Додај канал</button>`;
 }
 function renderTx(){
- $('#txBox').innerHTML=cur.tx.length?cur.tx.map((x,i)=>{const T=TX[x.type];if(!T)return'';const fs=T.f;return `<div class="tx" style="border-left-color:${T.c}"><div class="th"><h4>${i+1}. ${esc(T.t)}</h4><input data-xt="${i}" value="${esc(x.teeth||'')}" placeholder="заб(и) по FDI, пр. 36, 37" aria-label="Заби"><button type="button" class="x rm" data-xdel="${i}" aria-label="Отстрани интервенција">×</button></div><div class="txg">${fs.map(f=>fieldHTML(i,f,x.f[f[0]])).join('')}</div>${T.canals?canalHTML(i,x):''}<div class="f"><label for="txn${i}">Забелешка</label><input id="txn${i}" data-xn="${i}" value="${esc(x.note||'')}"></div></div>`}).join(''):'<p class="hint" style="margin:0">Сè уште нема додадено интервенција.</p>';
+ $('#txBox').innerHTML=cur.tx.length?cur.tx.map((x,i)=>{const T=TX[x.type];if(!T)return'';const fs=T.f;return `<div class="tx" style="border-left-color:${T.c}"><div class="th"><h4>${i+1}. ${esc(T.t)}</h4><input data-xt="${i}" value="${esc(x.teeth||'')}" placeholder="заб(и) по FDI, пр. 36, 37" aria-label="Заби"><button type="button" class="x rm" data-xdel="${i}" aria-label="Отстрани интервенција">×</button></div><div class="txg">${fs.map(f=>fieldHTML(i,f,x.f[f[0]])).join('')}</div>${T.canals?canalHTML(i,x):''}<div class="f"><label for="txn${i}">Забелешка</label><input id="txn${i}" data-xn="${i}" value="${esc(x.note||'')}"></div></div>`}).join(''):'<p class="hint" style="margin:0">Сè уште нема додадени интервенции.</p>';
 }
 $('#txBox').addEventListener('input',txIn);$('#txBox').addEventListener('change',txIn);
 function txIn(e){
@@ -724,7 +724,7 @@ function reportHTML(r){
  const pain=PAIN.filter(([k])=>r.pain[k]).map(x=>x[1]),signs=SIGNS.filter(([k])=>r.signs[k]).map(x=>x[1]);
  const teeth=Object.keys(r.teeth).sort((a,b)=>a-b).map(f=>{const t=r.teeth[f];return `<tr><td ${td}><b>${f}</b></td><td ${td}><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${SN[t.s]?.c||'#999'};vertical-align:middle"></span> ${esc(SN[t.s]?.n||t.s)}</td><td ${td}>${esc(surfTxt(+f,t.surf))}</td><td ${td}>${esc(t.note||'')}</td></tr>`}).join('');
  const vit=r.vit.filter(v=>v.t||v.cold||v.ept).map(v=>`<tr><td ${td}><b>${esc(v.t)}</b></td><td ${td}>${esc(v.cold||'')}</td><td ${td}>${esc(v.ept||'')}</td><td ${td}>${esc(v.pv||'')}/${esc(v.ph||'')}</td><td ${td}>${esc(v.palp||'')}</td><td ${td}>${esc(v.mob||'')}</td><td ${td}>${esc(v.pd||'')}</td></tr>`).join('');
- const txs=r.tx.filter(x=>TX[x.type]).map((x,i)=>{const T=TX[x.type],can=(x.canals||[]).filter(c=>c.c||c.wl);return `<div style="border-left:4px solid ${T.c};padding:2px 0 2px 10px;margin:10px 0"><div style="font-weight:700;font-size:14px;margin-bottom:6px">${i+1}. ${esc(T.t)}${x.teeth?' — заб '+esc(x.teeth):''}</div>${tbl(txRows(x).map(([k,v])=>kv(k,v)))}${can.length?`<table style="border-collapse:collapse;width:100%;margin-top:6px"><tr><th ${th}>Канал</th><th ${th}>РД (mm)</th><th ${th}>Реф. точка</th><th ${th}>Мерење</th><th ${th}>ISO / конус</th><th ${th}>Последен инстр.</th></tr>${can.map(c=>`<tr><td ${td}><b>${esc(c.c)}</b></td><td ${td}>${esc(c.wl)}</td><td ${td}>${esc(c.ref)}</td><td ${td}>${esc(c.m)}</td><td ${td}>${esc([c.size,c.taper].filter(Boolean).join(' / '))}</td><td ${td}>${esc(c.last)}</td></tr>`).join('')}</table>`:''}${x.note?`<div style="font-size:13px;margin-top:6px"><i>${esc(x.note)}</i></div>`:''}</div>`}).join('');
+ const txs=r.tx.filter(x=>TX[x.type]).map((x,i)=>{const T=TX[x.type],can=(x.canals||[]).filter(c=>c.c||c.wl);return `<div style="border-left:4px solid ${T.c};padding:2px 0 2px 10px;margin:10px 0"><div style="font-weight:700;font-size:14px;margin-bottom:6px">${i+1}. ${esc(T.t)}${x.teeth?' — заб '+esc(x.teeth):''}</div>${tbl(txRows(x).map(([k,v])=>kv(k,v)))}${can.length?`<table style="border-collapse:collapse;width:100%;margin-top:6px"><tr><th ${th}>Канал</th><th ${th}>Работна должина (mm)</th><th ${th}>Реф. точка</th><th ${th}>Мерење</th><th ${th}>ISO / конус</th><th ${th}>Последен инстр.</th></tr>${can.map(c=>`<tr><td ${td}><b>${esc(c.c)}</b></td><td ${td}>${esc(c.wl)}</td><td ${td}>${esc(c.ref)}</td><td ${td}>${esc(c.m)}</td><td ${td}>${esc([c.size,c.taper].filter(Boolean).join(' / '))}</td><td ${td}>${esc(c.last)}</td></tr>`).join('')}</table>`:''}${x.note?`<div style="font-size:13px;margin-top:6px"><i>${esc(x.note)}</i></div>`:''}</div>`}).join('');
  const an=r.an,anT=AN_TECH.filter(([k])=>an.tech[k]).map(x=>x[1]);
  const allMats=CATS.map(c=>({c,it:c.items.concat(c.id==='extra'?r.custom.map((x,i)=>['c'+i,x.n,x.u]):[]).filter(([id])=>r.mats[id]?.on)})).filter(x=>x.it.length);
  const mats=allMats.map(({c,it})=>`<tr><td colspan="3" style="padding:7px 8px 4px;font-weight:700;font-size:13px;color:${B};border:1px solid #dde4ec;background:#f7f9fb">${esc(c.t)}</td></tr>`+it.map(([id,n,u])=>`<tr><td ${td}>${esc(n)}</td><td ${td} align="right" style="padding:6px 8px;border:1px solid #dde4ec;font-size:13px;white-space:nowrap;text-align:right">${esc(r.mats[id].qty||'')} ${esc(u)}</td><td ${td}>${esc(r.mats[id].note||'')}</td></tr>`).join('')).join('');
