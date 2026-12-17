@@ -1,0 +1,25 @@
+# Секои 3 дена праќа мал барање до Supabase за проектот да не се паузира
+# поради неактивност (бесплатниот план паузира по 7 дена без активност).
+name: Supabase keepalive
+
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        env:
+          SB_URL: https://jtcicjjbjjiwwcyxsioc.supabase.co
+          # Јавен (publishable) клуч, ист како во апликациите — не е тајна.
+          SB_KEY: sb_publishable_YIvS1QbdjYDMB-MQapBbRg_dB-NhQJu
+        run: |
+          for f in public_branding dent_branding; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$SB_URL/rest/v1/rpc/$f" \
+              -H "apikey: $SB_KEY" -H "Content-Type: application/json" -d '{}')
+            echo "$f -> $code"
+            [ "$code" = "200" ] || exit 1
+          done
